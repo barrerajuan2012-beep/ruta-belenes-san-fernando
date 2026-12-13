@@ -258,7 +258,7 @@
   <footer class="bg-night-950 text-cream-200/70 text-center py-4 px-4 mt-auto border-t border-white/10">
     <div class="max-w-xl mx-auto space-y-2">
       <p class="text-[11px] leading-relaxed">
-        Guía ciudadana independiente de la Ruta de Belenes de San Fernando 2026. No oficial. Recuerda pedir siempre permiso antes de fotografiar.
+        Guía ciudadana independiente de la Ruta de Belenes de San Fernando 2026. No oficial. Mapa y geocodificación: © OpenStreetMap contributors. Recuerda pedir siempre permiso antes de fotografiar.
       </p>
       <div class="flex items-center justify-center gap-3 text-[11px]">
         <button onclick="openAdminModal()" class="text-gold-400 hover:underline font-medium">
@@ -997,6 +997,98 @@
       }
     }
 
+    // Geocodificación de direcciones: evita usar las coordenadas aproximadas antiguas.
+    // Nominatim (OpenStreetMap) se consulta de forma secuencial y los resultados se guardan en caché.
+    const GEO_CACHE_KEY = 'sf_belenes_2026_geocode_cache_v1';
+    let geocodingInProgress = false;
+
+    function getAddressMapsUrl(belen) {
+      const destination = `${belen.address}, San Fernando, Cádiz, España`;
+      return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function geocodeAddress(belen) {
+      const query = `${belen.address}, San Fernando, Cádiz, España`;
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=es&q=${encodeURIComponent(query)}`;
+      const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (!response.ok) throw new Error(`Geocodificador: HTTP ${response.status}`);
+      const results = await response.json();
+      if (!results.length) return null;
+      const lat = Number(results[0].lat);
+      const lng = Number(results[0].lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+      // Evita resultados fuera del entorno de San Fernando (Cádiz).
+      if (lat < 36.35 || lat > 36.60 || lng < -6.35 || lng > -6.05) return null;
+      return { lat, lng, displayName: results[0].display_name || query };
+    }
+
+    async function geocodeAllBelenes() {
+      if (geocodingInProgress) return;
+      geocodingInProgress = true;
+      const cache = (() => {
+        try { return JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || '{}'); }
+        catch (_) { return {}; }
+      })();
+      let resolved = 0;
+      let failed = 0;
+      const pending = BELENES_DATA.filter(b => {
+        const key = `${b.id}|${b.address}`;
+        const cached = cache[key];
+        if (cached && Number.isFinite(cached.lat) && Number.isFinite(cached.lng)) {
+          b.lat = cached.lat;
+          b.lng = cached.lng;
+          b.geocodeStatus = 'ok';
+          resolved++;
+          return false;
+        }
+        // No mostrar los puntos GPS antiguos: son los que provocaban el desplazamiento.
+        b.lat = null;
+        b.lng = null;
+        b.geocodeStatus = 'pending';
+        return true;
+      });
+      renderMarkers();
+      if (pending.length) showToast(`Localizando direcciones: ${resolved}/${BELENES_DATA.length}`, 'fa-location-crosshairs');
+
+      for (let i = 0; i < pending.length; i++) {
+        const belen = pending[i];
+        const key = `${belen.id}|${belen.address}`;
+        try {
+          // Nominatim requiere limitar las consultas; una por segundo como máximo.
+          if (i > 0) await sleep(1100);
+          const point = await geocodeAddress(belen);
+          if (point) {
+            belen.lat = point.lat;
+            belen.lng = point.lng;
+            belen.geocodeStatus = 'ok';
+            cache[key] = point;
+            resolved++;
+          } else {
+            belen.geocodeStatus = 'not-found';
+            failed++;
+          }
+        } catch (error) {
+          console.warn(`No se pudo localizar ${belen.name}:`, error);
+          belen.geocodeStatus = 'error';
+          failed++;
+        }
+        // Actualiza el mapa progresivamente sin esperar a terminar las 24 direcciones.
+        renderMarkers();
+        try { localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(cache)); } catch (_) {}
+      }
+      geocodingInProgress = false;
+      renderMarkers();
+      if (failed === 0) {
+        showToast(`Direcciones localizadas: ${resolved} de ${BELENES_DATA.length}`, 'fa-circle-check');
+      } else {
+        showToast(`${resolved} localizadas; ${failed} necesitan revisión`, 'fa-triangle-exclamation');
+      }
+    }
+
     function renderMarkers() {
       if (!markersLayer) return;
       markersLayer.clearLayers();
@@ -1010,7 +1102,7 @@
         const isVoted = state.userVoteId === belen.id;
         const totalVotes = (belen.baseVotes || 0) + (isVoted ? 1 : 0);
         const status = checkOpenStatus(belen);
-        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${belen.lat},${belen.lng}`;
+        const mapsUrl = getAddressMapsUrl(belen);
 
         const bgColor = isVisited ? '#059669' : '#881337';
         const ringStyle = isVoted ? 'box-shadow: 0 0 0 3px #facc15, 0 4px 10px rgba(0,0,0,0.35);' : '';
@@ -1154,7 +1246,7 @@
         const status = checkOpenStatus(belen);
         const userPhotos = state.photosByBelen[belen.id] || [];
         const challengeDone = userPhotos.length > 0;
-        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${belen.lat},${belen.lng}`;
+        const mapsUrl = getAddressMapsUrl(belen);
 
         return `
           <article class="bg-white border ${isVisited ? 'border-emerald-200 bg-emerald-50/20' : 'border-cream-200'} rounded-2xl p-4 shadow-xs transition hover:shadow-md">
@@ -1358,7 +1450,7 @@
       const status = checkOpenStatus(belen);
       const photos = state.photosByBelen[belen.id] || [];
       const challengeDone = photos.length > 0;
-      const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${belen.lat},${belen.lng}`;
+      const mapsUrl = getAddressMapsUrl(belen);
 
       document.getElementById('modal-category-badge').textContent =
         `${belen.category}${belen.subcategory ? ' · ' + belen.subcategory : ''} · #${belen.id}`;
@@ -1782,6 +1874,7 @@
       loadState();
       initMap();
       refreshAll();
+      geocodeAllBelenes();
     });
   </script>
 </body>
