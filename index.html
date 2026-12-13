@@ -1,0 +1,1788 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ruta Belenes San Fernando 2026</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Inter & Playfair Display -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+  <!-- Leaflet.js CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            burgundy: {
+              50: '#fdf2f4',
+              100: '#fce7eb',
+              700: '#881337',
+              800: '#6b0f2b',
+              900: '#4c0519',
+            },
+            gold: {
+              100: '#fef9c3',
+              300: '#fde047',
+              400: '#facc15',
+              500: '#d4af37',
+              600: '#b48a1e',
+            },
+            cream: {
+              50: '#fdfbf7',
+              100: '#f8f4ea',
+              200: '#efe7d6',
+            },
+            night: {
+              800: '#1e293b',
+              900: '#0f172a',
+              950: '#090d16',
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #fdfbf7;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    /* Ocultar scrollbar horizontal en chips de filtros */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Ajustes de Leaflet */
+    #map {
+      width: 100%;
+      height: calc(100vh - 255px);
+      min-height: 360px;
+      z-index: 10;
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 16px !important;
+      padding: 0 !important;
+      overflow: hidden;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.25) !important;
+    }
+
+    .leaflet-popup-content {
+      margin: 0 !important;
+      width: 270px !important;
+    }
+
+    .custom-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 11px;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+      border: 2.5px solid #ffffff;
+      transition: transform 0.2s ease;
+    }
+    .custom-pin:hover {
+      transform: scale(1.15);
+    }
+
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.25); opacity: 0; }
+      100% { transform: scale(0.95); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-cream-50 text-night-900">
+
+  <!-- CABECERA PRINCIPAL (Azul noche + Dorado + Burdeos) -->
+  <header class="bg-gradient-to-br from-night-950 via-night-900 to-burgundy-900 text-cream-50 shadow-lg sticky top-0 z-30">
+    <div class="max-w-3xl mx-auto px-4 pt-3.5 pb-3">
+      <!-- Título y botón Ranking -->
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-500 to-gold-600 flex items-center justify-center text-night-950 shadow-md shrink-0">
+            <i class="fa-solid fa-star text-base"></i>
+          </div>
+          <div>
+            <h1 class="font-serif text-lg sm:text-xl font-bold leading-tight tracking-tight text-cream-50">
+              Ruta Belenes <span class="text-gold-400">San Fernando</span>
+            </h1>
+            <p class="text-[11px] text-cream-200/80 font-medium">Guía interactiva · Navidad 2026</p>
+          </div>
+        </div>
+
+        <button onclick="openRankingModal()" class="flex items-center gap-1.5 bg-burgundy-700/80 hover:bg-burgundy-700 active:scale-95 transition border border-gold-500/40 text-gold-300 px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm">
+          <i class="fa-solid fa-trophy text-gold-400"></i>
+          <span>Top Favoritos</span>
+        </button>
+      </div>
+
+      <!-- Barra de progreso visual -->
+      <div class="bg-night-950/60 border border-white/10 rounded-xl p-2.5">
+        <div class="flex items-center justify-between text-xs mb-1.5">
+          <span class="font-medium text-cream-200 flex items-center gap-1.5">
+            <i class="fa-solid fa-route text-gold-400"></i> Tu progreso en La Isla
+          </span>
+          <span id="progress-text" class="font-bold text-gold-400">5 / 24 visitados (21%)</span>
+        </div>
+        <div class="w-full h-2.5 bg-night-800 rounded-full overflow-hidden p-0.5">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-gold-500 via-gold-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 20.8%;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pestañas principales: Mapa / Lista -->
+    <div class="max-w-3xl mx-auto px-4">
+      <div class="grid grid-cols-2 gap-1 bg-night-950/70 p-1 rounded-t-xl border-t border-x border-white/10">
+        <button id="tab-map" onclick="switchView('map')" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition bg-cream-50 text-burgundy-800 shadow">
+          <i class="fa-solid fa-map-location-dot"></i> Mapa Interactivo
+        </button>
+        <button id="tab-list" onclick="switchView('list')" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition text-cream-200 hover:text-white">
+          <i class="fa-solid fa-list-check"></i> Lista Completa
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- BARRA DE BÚSQUEDA Y FILTROS RÁPIDOS -->
+  <section class="bg-cream-100 border-b border-cream-200 sticky top-[148px] z-20 shadow-sm">
+    <div class="max-w-3xl mx-auto px-3 py-2.5 space-y-2">
+      <!-- Buscador + Selector de día para comprobar horarios -->
+      <div class="flex gap-2">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Buscar belén, hermandad o calle..."
+            oninput="handleSearch(this.value)"
+            class="w-full pl-8 pr-8 py-2 bg-white border border-cream-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:border-burgundy-700 focus:ring-2 focus:ring-burgundy-700/15"
+          />
+          <button id="clear-search" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+
+        <!-- Selector rápido de día -->
+        <select id="day-selector" onchange="handleDayChange(this.value)" aria-label="Día de visita" class="bg-white border border-cream-200 rounded-xl px-2.5 py-2 text-xs font-medium text-night-800 focus:outline-none focus:border-burgundy-700 shrink-0">
+          <option value="auto">🕒 Hoy / Ahora</option>
+          <option value="1">Lunes</option>
+          <option value="2">Martes</option>
+          <option value="3">Miércoles</option>
+          <option value="4">Jueves</option>
+          <option value="5">Viernes</option>
+          <option value="6">Sábado</option>
+          <option value="0">Domingo</option>
+        </select>
+      </div>
+
+      <!-- Chips horizontales de filtros -->
+      <div id="filter-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <!-- Se rellenan dinámicamente con contadores -->
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-3xl w-full mx-auto relative">
+
+    <!-- VISTA 1: MAPA LEAFLET -->
+    <div id="view-map" class="relative w-full">
+      <div id="map"></div>
+
+      <!-- Leyenda flotante del mapa -->
+      <div class="absolute bottom-4 left-3 z-20 bg-white/95 backdrop-blur-sm border border-cream-200 rounded-xl px-3 py-2 shadow-lg text-[11px] space-y-1">
+        <div class="flex items-center gap-2 font-medium text-night-800">
+          <span class="w-3 h-3 rounded-full bg-emerald-600 border border-white shadow-sm inline-block"></span>
+          <span>Visitado (<span id="legend-visited">5</span>)</span>
+        </div>
+        <div class="flex items-center gap-2 font-medium text-night-800">
+          <span class="w-3 h-3 rounded-full bg-burgundy-700 border border-white shadow-sm inline-block"></span>
+          <span>Pendiente (<span id="legend-pending">19</span>)</span>
+        </div>
+      </div>
+
+      <!-- Botón centrar San Fernando -->
+      <button onclick="recenterMap()" title="Centrar mapa en San Fernando" class="absolute bottom-4 right-3 z-20 bg-white hover:bg-cream-100 active:scale-95 text-night-900 border border-cream-200 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center transition">
+        <i class="fa-solid fa-crosshairs text-burgundy-700"></i>
+      </button>
+
+      <!-- Selector rápido de capa de mapa (Callejero / Satélite) -->
+      <button id="toggle-layer-btn" onclick="toggleMapLayer()" title="Cambiar entre Callejero y Satélite" class="absolute bottom-16 right-3 z-20 bg-white hover:bg-cream-100 active:scale-95 text-night-900 border border-cream-200 px-2.5 h-10 rounded-xl shadow-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition">
+        <i class="fa-solid fa-layer-group text-burgundy-700"></i>
+        <span id="layer-label">Satélite</span>
+      </button>
+    </div>
+
+    <!-- VISTA 2: LISTA DE BELENES -->
+    <div id="view-list" class="hidden px-3 py-4 space-y-3">
+      <div id="list-summary" class="flex items-center justify-between text-xs text-slate-500 px-1">
+        <span>Mostrando 24 belenes</span>
+        <button onclick="resetFilters()" class="text-burgundy-700 font-semibold hover:underline hidden" id="reset-filters-btn">Limpiar filtros</button>
+      </div>
+      <div id="belenes-list-container" class="space-y-3">
+        <!-- Tarjetas generadas dinámicamente -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- PIE DE PÁGINA DISCRETO -->
+  <footer class="bg-night-950 text-cream-200/70 text-center py-4 px-4 mt-auto border-t border-white/10">
+    <div class="max-w-xl mx-auto space-y-2">
+      <p class="text-[11px] leading-relaxed">
+        Guía ciudadana independiente de la Ruta de Belenes de San Fernando 2026. No oficial. Recuerda pedir siempre permiso antes de fotografiar.
+      </p>
+      <div class="flex items-center justify-center gap-3 text-[11px]">
+        <button onclick="openAdminModal()" class="text-gold-400 hover:underline font-medium">
+          <i class="fa-solid fa-sliders mr-1"></i>Gestionar datos / JSON
+        </button>
+        <span>·</span>
+        <button onclick="openRankingModal()" class="text-cream-200 hover:underline font-medium">
+          Top Favoritos
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL DETALLE / ÁLBUM DE FOTOS / RETO DEL DETALLE / VOTACIÓN -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-night-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream-50 w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-slide-up">
+      <!-- Cabecera del modal -->
+      <div class="bg-gradient-to-r from-night-900 to-burgundy-900 text-white px-5 py-4 flex items-start justify-between gap-3">
+        <div>
+          <span id="modal-category-badge" class="inline-block text-[10px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full bg-gold-500/20 text-gold-300 border border-gold-400/30 mb-1">
+            Entidades
+          </span>
+          <h2 id="modal-title" class="font-serif text-lg sm:text-xl font-bold leading-snug text-white">Nombre del Belén</h2>
+        </div>
+        <button onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white shrink-0 transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Cuerpo del modal -->
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-4 text-sm">
+        <!-- Contenido dinámico -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TOP RANKING FAVORITOS -->
+  <div id="ranking-modal" class="fixed inset-0 z-50 hidden bg-night-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream-50 w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
+      <div class="bg-gradient-to-r from-burgundy-900 via-burgundy-800 to-night-900 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-trophy text-gold-400 text-lg"></i>
+          <div>
+            <h2 class="font-serif text-lg font-bold">Top Belenes Favoritos</h2>
+            <p class="text-[11px] text-cream-200/80">Votación popular · 1 voto por dispositivo</p>
+          </div>
+        </div>
+        <button onclick="closeRankingModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="ranking-body" class="p-4 overflow-y-auto space-y-2.5">
+        <!-- Lista de ranking -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ADMINISTRACIÓN / EXPORTAR-IMPORTAR JSON -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden bg-night-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream-50 w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="bg-gradient-to-r from-night-900 to-burgundy-900 text-white px-5 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-sliders text-gold-400 text-lg"></i>
+          <div>
+            <h2 class="font-serif text-lg font-bold">Catálogo y Moderación (Juan Antonio & Fali)</h2>
+            <p class="text-[11px] text-cream-200/80">Exporta/importa JSON o prepara actualizaciones para GitHub Pages</p>
+          </div>
+        </div>
+        <button onclick="closeAdminModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="admin-body" class="p-4 overflow-y-auto space-y-3 text-xs">
+        <!-- Contenido dinámico -->
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICACIÓN (Sin alert()) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
+    <div class="bg-night-900 text-cream-50 border border-gold-500/40 px-4 py-2.5 rounded-full shadow-xl text-xs font-medium flex items-center gap-2">
+      <i id="toast-icon" class="fa-solid fa-circle-check text-gold-400"></i>
+      <span id="toast-msg">Actualizado</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. DATOS DE LOS 24 BELENES DE SAN FERNANDO 2026 (CON RETO DEL DETALLE)
+    // =========================================================================
+    const INITIAL_BELENES = [
+      // ENTIDADES (9)
+      {
+        id: 1,
+        name: "Hermandad de la Soledad",
+        category: "Entidades",
+        address: "Callejón Virgen de la Soledad, 4",
+        schedule: "18:00–21:00",
+        note: "Belén de Playmobil (Plaza del Rey)",
+        detailChallenge: "Localiza los 'clicks' que recrean la fachada y escalinata de la Plaza del Rey.",
+        phone: null,
+        defaultVisited: true,
+        lat: 36.4648,
+        lng: -6.1987,
+        baseVotes: 48,
+        days: [0,1,2,3,4,5,6],
+        hours: [[18, 21]]
+      },
+      {
+        id: 2,
+        name: "Hermandad del Ecce Homo",
+        category: "Entidades",
+        address: "C. Escultor Alfonso Berraquero, 4",
+        schedule: "19:00–21:00",
+        note: null,
+        detailChallenge: "Busca algún guiño cofrade o detalle arquitectónico en piedra/barro de la escena.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4682,
+        lng: -6.2015,
+        baseVotes: 27,
+        days: [0,1,2,3,4,5,6],
+        hours: [[19, 21]]
+      },
+      {
+        id: 3,
+        name: "Hermandad de la Vera Cruz",
+        category: "Entidades",
+        address: "Capilla Stmo. Cristo de la Vera Cruz, C. Patrona",
+        schedule: "Horario de culto/tarde",
+        note: null,
+        detailChallenge: "Fíjate en la iluminación cálida y los elementos tradicionales de la capilla.",
+        phone: null,
+        defaultVisited: true,
+        lat: 36.4615,
+        lng: -6.2025,
+        baseVotes: 31,
+        days: [0,1,2,3,4,5,6],
+        hours: [[18, 21]]
+      },
+      {
+        id: 4,
+        name: "Asociación de vecinos Madariaga",
+        category: "Entidades",
+        address: "Av. Cayetano Roldán, S/N",
+        schedule: "L-D: 9:30–14:00 y 19:00–21:30",
+        note: null,
+        detailChallenge: "Encuentra un oficio tradicional (panadero, herrero o aguador) en el montaje.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4585,
+        lng: -6.2045,
+        baseVotes: 22,
+        days: [0,1,2,3,4,5,6],
+        hours: [[9.5, 14], [19, 21.5]]
+      },
+      {
+        id: 5,
+        name: "Hermandad de la Misericordia",
+        category: "Entidades",
+        address: "C. Escultor Alfonso Berraquero, 7",
+        schedule: "19:00–21:00",
+        note: null,
+        detailChallenge: "Observa los contrastes de perspectiva y vegetación natural en el conjunto.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4684,
+        lng: -6.2017,
+        baseVotes: 25,
+        days: [0,1,2,3,4,5,6],
+        hours: [[19, 21]]
+      },
+      {
+        id: 6,
+        name: "Hermandad del Rocío",
+        category: "Entidades",
+        address: "Ctra. de la Carraca, 64",
+        schedule: "Viernes: 19:00–21:00",
+        note: null,
+        detailChallenge: "Busca algún detalle rociero o de marisma/camino integrado en el belén.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4735,
+        lng: -6.1915,
+        baseVotes: 19,
+        days: [5],
+        hours: [[19, 21]]
+      },
+      {
+        id: 7,
+        name: "Parroquia del Santo Cristo",
+        category: "Entidades",
+        address: "Pl. Madre Teresa de Calcuta, S/N",
+        schedule: "18:30–21:00",
+        note: null,
+        detailChallenge: "Localiza el misterio central y los detalles de luz que guían la mirada.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4712,
+        lng: -6.1975,
+        baseVotes: 24,
+        days: [0,1,2,3,4,5,6],
+        hours: [[18.5, 21]]
+      },
+      {
+        id: 8,
+        name: "Compañía de María",
+        category: "Entidades",
+        address: "C. Real, 142",
+        schedule: "18:00–20:00 (14, 16, 17, 22, 23, 28, 29, 30 dic y 4 ene)",
+        note: "Apertura en días señalados",
+        detailChallenge: "Fíjate en los detalles artesanales de las figuras y el entorno del portal.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4622,
+        lng: -6.2010,
+        baseVotes: 21,
+        days: [1,2,3,4],
+        hours: [[18, 20]]
+      },
+      {
+        id: 9,
+        name: "Parroquia del Buen Pastor",
+        category: "Entidades",
+        address: "C. Buen Pastor, 80",
+        schedule: "18:00–20:00",
+        note: null,
+        detailChallenge: "Busca la escena de los pastores con el rebaño y anota un detalle curioso.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4555,
+        lng: -6.2070,
+        baseVotes: 18,
+        days: [0,1,2,3,4,5,6],
+        hours: [[18, 20]]
+      },
+
+      // PARTICULARES (8)
+      {
+        id: 10,
+        name: "Eduardo Coto Rodríguez",
+        category: "Particulares",
+        address: "C. José López Rodríguez, 9, 1º A",
+        schedule: "Lunes y viernes: 19:00–21:00",
+        note: null,
+        detailChallenge: "Busca un rincón doméstico o escalera/pasadizo trabajado con especial esmero.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4695,
+        lng: -6.1960,
+        baseVotes: 16,
+        days: [1,5],
+        hours: [[19, 21]]
+      },
+      {
+        id: 11,
+        name: "Estrella García Díaz",
+        category: "Particulares",
+        address: "Av. Pery Junquera, 22, 1º D",
+        schedule: "Cita telefónica",
+        note: "Llamar previamente para concertar visita",
+        detailChallenge: "Tras concertar cita, fotografía un detalle de acabado artesanal del conjunto.",
+        phone: "658501857",
+        defaultVisited: false,
+        lat: 36.4565,
+        lng: -6.1995,
+        baseVotes: 14,
+        days: [0,1,2,3,4,5,6],
+        hours: [[10, 21]],
+        byAppointment: true
+      },
+      {
+        id: 12,
+        name: "José Luis Expósito Carval",
+        category: "Particulares",
+        address: "Pl. de la Ladrillera, 3, 3º C",
+        schedule: "L-V: 17:00–19:00",
+        note: null,
+        detailChallenge: "Localiza algún elemento de albañilería, tinajas o enseres de la escena.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4638,
+        lng: -6.1945,
+        baseVotes: 15,
+        days: [1,2,3,4,5],
+        hours: [[17, 19]]
+      },
+      {
+        id: 13,
+        name: "Manuel Jesús Peralta López",
+        category: "Particulares",
+        address: "Av. de la Constitución, 10 A",
+        schedule: "Lunes: 18:30–20:30 o cita telefónica",
+        note: null,
+        detailChallenge: "Busca un detalle de composición o iluminación que destaque en el plano general.",
+        phone: "620169904",
+        defaultVisited: false,
+        lat: 36.4530,
+        lng: -6.2055,
+        baseVotes: 17,
+        days: [1],
+        hours: [[18.5, 20.5]],
+        byAppointment: true
+      },
+      {
+        id: 14,
+        name: "Carlos Gómez Moreno",
+        category: "Particulares",
+        address: "C. Torero Rafael Ortega, 40",
+        schedule: "Lunes y miércoles: 18:30–20:30 o cita telefónica",
+        note: null,
+        detailChallenge: "Observa los volúmenes del terreno y capta un primer plano de una figura.",
+        phone: "644698575",
+        defaultVisited: false,
+        lat: 36.4610,
+        lng: -6.1950,
+        baseVotes: 13,
+        days: [1,3],
+        hours: [[18.5, 20.5]],
+        byAppointment: true
+      },
+      {
+        id: 15,
+        name: "Juan Carlos Morales Bautista",
+        category: "Particulares",
+        address: "C. Alcalde Rodríguez Viaña, 4, 5º D",
+        schedule: "17:00–20:00 y cita telefónica",
+        note: null,
+        detailChallenge: "Busca un detalle secundario (animales, vasijas o fuente) que dé vida a la escena.",
+        phone: "639815591",
+        defaultVisited: false,
+        lat: 36.4602,
+        lng: -6.1980,
+        baseVotes: 19,
+        days: [0,1,2,3,4,5,6],
+        hours: [[17, 20]],
+        byAppointment: true
+      },
+      {
+        id: 16,
+        name: "Javier Oliva Mesa",
+        category: "Particulares",
+        address: "C. San Francisco de Borja, 3, 1º D",
+        schedule: "Miércoles: 18:00–20:00",
+        note: null,
+        detailChallenge: "Fíjate en la ambientación del paisaje y retrata un rincón singular.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4660,
+        lng: -6.2030,
+        baseVotes: 12,
+        days: [3],
+        hours: [[18, 20]]
+      },
+      {
+        id: 17,
+        name: "Antonio José Galloso Gago",
+        category: "Particulares",
+        address: "C. Gral. García de la Herrán, 36, 3º C",
+        schedule: "Lunes y martes: 18:00–19:00",
+        note: null,
+        detailChallenge: "Localiza algún detalle de textura o ambientación navideña en el montaje.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4655,
+        lng: -6.1965,
+        baseVotes: 15,
+        days: [1,2],
+        hours: [[18, 19]]
+      },
+
+      // FUERA DE CONCURSO — ENTIDADES (5)
+      {
+        id: 18,
+        name: "Afemen",
+        category: "Fuera de concurso",
+        subcategory: "Entidades",
+        address: "C. San Bruno, 16",
+        schedule: "L-V: 9:00–13:30 y jueves: 17:00–20:00",
+        note: null,
+        detailChallenge: "Aprecia el trabajo comunitario y busca un detalle hecho a mano con cariño.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4675,
+        lng: -6.1990,
+        baseVotes: 20,
+        days: [1,2,3,4,5],
+        hours: [[9, 13.5]]
+      },
+      {
+        id: 19,
+        name: "Belén Municipal",
+        category: "Fuera de concurso",
+        subcategory: "Entidades",
+        address: "Ayuntamiento de San Fernando, Plaza del Rey",
+        schedule: "Horario comercial/tarde",
+        note: null,
+        detailChallenge: "Busca la gran escena principal y algún guiño a la historia o rincones de La Isla.",
+        phone: null,
+        defaultVisited: true,
+        lat: 36.4651,
+        lng: -6.1972,
+        baseVotes: 54,
+        days: [0,1,2,3,4,5,6],
+        hours: [[10, 14], [17.5, 21]]
+      },
+      {
+        id: 20,
+        name: "Hermandad de la Expiración",
+        category: "Fuera de concurso",
+        subcategory: "Entidades",
+        address: "C. Real, 104 bajo-derecha",
+        schedule: "18:30–20:30",
+        note: null,
+        detailChallenge: "Observa los detalles de la escenografía y capta un plano cercano del montaje.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4640,
+        lng: -6.1992,
+        baseVotes: 26,
+        days: [0,1,2,3,4,5,6],
+        hours: [[18.5, 20.5]]
+      },
+      {
+        id: 21,
+        name: "Hermandad de la Caridad",
+        category: "Fuera de concurso",
+        subcategory: "Entidades",
+        address: "C. Real, 104",
+        schedule: "Martes a sábado: 18:00–20:30",
+        note: null,
+        detailChallenge: "Busca algún detalle simbólico o de composición en el conjunto de la hermandad.",
+        phone: null,
+        defaultVisited: false,
+        lat: 36.4641,
+        lng: -6.1991,
+        baseVotes: 29,
+        days: [2,3,4,5,6],
+        hours: [[18, 20.5]]
+      },
+      {
+        id: 22,
+        name: "Asociación de belenistas El Redentor",
+        category: "Fuera de concurso",
+        subcategory: "Entidades",
+        address: "C. Hermanos Laulhé (Mercado Central)",
+        schedule: "18:30–20:30",
+        note: "Antigua pescadería del Mercado Central",
+        detailChallenge: "Fíjate en la profundidad de campo y los detalles belenísticos en la antigua pescadería.",
+        phone: null,
+        defaultVisited: true,
+        lat: 36.4663,
+        lng: -6.1978,
+        baseVotes: 45,
+        days: [0,1,2,3,4,5,6],
+        hours: [[18.5, 20.5]]
+      },
+
+      // FUERA DE CONCURSO — PARTICULARES (2)
+      {
+        id: 23,
+        name: "José Manuel Coto Rodríguez",
+        category: "Fuera de concurso",
+        subcategory: "Particulares",
+        address: "C. Florencia, 16",
+        schedule: "Horario de tarde",
+        note: null,
+        detailChallenge: "Busca un detalle de construcción o ambientación que te haya llamado la atención.",
+        phone: null,
+        defaultVisited: true,
+        lat: 36.4690,
+        lng: -6.1940,
+        baseVotes: 33,
+        days: [0,1,2,3,4,5,6],
+        hours: [[17.5, 20.5]]
+      },
+      {
+        id: 24,
+        name: "Alejandro Quijano Barrena",
+        category: "Fuera de concurso",
+        subcategory: "Particulares",
+        address: "C. San Dimas, 12",
+        schedule: "Sábados: 18:00–20:00 o cita telefónica",
+        note: null,
+        detailChallenge: "Localiza un detalle característico del belén y anota su ubicación en la escena.",
+        phone: "616300323",
+        defaultVisited: false,
+        lat: 36.4670,
+        lng: -6.2040,
+        baseVotes: 21,
+        days: [6],
+        hours: [[18, 20]],
+        byAppointment: true
+      }
+    ];
+
+    // Catálogo activo (permite cargar JSON importado si el admin lo actualiza)
+    let BELENES_DATA = INITIAL_BELENES.map(b => ({ ...b }));
+
+    // =========================================================================
+    // 2. ESTADO DE LA APLICACIÓN Y PERSISTENCIA EN LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEYS = {
+      VISITED: 'sf_belenes_2026_visited',
+      VOTE: 'sf_belenes_2026_user_vote',
+      PHOTOS: 'sf_belenes_2026_photos',
+      CATALOG: 'sf_belenes_2026_catalog_json'
+    };
+
+    let state = {
+      visitedIds: [],
+      userVoteId: null,
+      photosByBelen: {}, // { [id]: [dataUrl1, dataUrl2] }
+      activeView: 'map',
+      activeFilter: 'all',
+      searchQuery: '',
+      selectedDay: 'auto',
+      activeModalId: null,
+      lastSubmissionSummary: ''
+    };
+
+    let map = null;
+    let markersLayer = null;
+    let markersById = {};
+    let streetLayer = null;
+    let imageryLayer = null;
+    let currentBaseLayer = 'street';
+
+    function loadState() {
+      try {
+        const savedCatalog = localStorage.getItem(STORAGE_KEYS.CATALOG);
+        if (savedCatalog) {
+          const parsedCatalog = JSON.parse(savedCatalog);
+          if (Array.isArray(parsedCatalog) && parsedCatalog.length > 0) {
+            BELENES_DATA = parsedCatalog;
+          }
+        }
+
+        const savedVisited = localStorage.getItem(STORAGE_KEYS.VISITED);
+        if (savedVisited) {
+          state.visitedIds = JSON.parse(savedVisited);
+        } else {
+          state.visitedIds = BELENES_DATA.filter(b => b.defaultVisited).map(b => b.id);
+          saveVisited();
+        }
+
+        const savedVote = localStorage.getItem(STORAGE_KEYS.VOTE);
+        if (savedVote) {
+          state.userVoteId = parseInt(savedVote, 10);
+        }
+
+        const savedPhotos = localStorage.getItem(STORAGE_KEYS.PHOTOS);
+        if (savedPhotos) {
+          state.photosByBelen = JSON.parse(savedPhotos);
+        }
+      } catch (e) {
+        console.warn("Error leyendo localStorage:", e);
+        state.visitedIds = BELENES_DATA.filter(b => b.defaultVisited).map(b => b.id);
+      }
+    }
+
+    function saveVisited() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.VISITED, JSON.stringify(state.visitedIds));
+      } catch (e) {
+        console.warn("No se pudo guardar visitados:", e);
+      }
+    }
+
+    function saveVote() {
+      try {
+        if (state.userVoteId) {
+          localStorage.setItem(STORAGE_KEYS.VOTE, String(state.userVoteId));
+        } else {
+          localStorage.removeItem(STORAGE_KEYS.VOTE);
+        }
+      } catch (e) {
+        console.warn("No se pudo guardar voto:", e);
+      }
+    }
+
+    function savePhotos() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.PHOTOS, JSON.stringify(state.photosByBelen));
+      } catch (e) {
+        showToast("Memoria llena en navegador: usa fotos más ligeras", "fa-triangle-exclamation");
+      }
+    }
+
+    // =========================================================================
+    // 3. LÓGICA DE HORARIOS ("ABIERTO HOY / AHORA") Y FILTRADO
+    // =========================================================================
+    function getEffectiveDayAndHour() {
+      const now = new Date();
+      const currentHour = now.getHours() + now.getMinutes() / 60;
+      if (state.selectedDay === 'auto') {
+        return { day: now.getDay(), hour: currentHour, isLive: true };
+      }
+      return { day: parseInt(state.selectedDay, 10), hour: null, isLive: false };
+    }
+
+    function checkOpenStatus(belen) {
+      const { day, hour, isLive } = getEffectiveDayAndHour();
+      const opensToday = Array.isArray(belen.days) ? belen.days.includes(day) : true;
+
+      if (!opensToday) {
+        return {
+          isOpenToday: false,
+          isOpenNow: false,
+          label: belen.byAppointment ? "Cita previa" : "Cerrado hoy",
+          badgeClass: belen.byAppointment
+            ? "bg-amber-100 text-amber-800 border-amber-200"
+            : "bg-slate-100 text-slate-600 border-slate-200"
+        };
+      }
+
+      if (isLive && hour !== null && Array.isArray(belen.hours)) {
+        const inRange = belen.hours.some(([start, end]) => hour >= start && hour <= end);
+        if (inRange) {
+          return {
+            isOpenToday: true,
+            isOpenNow: true,
+            label: "Abierto ahora",
+            badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200"
+          };
+        }
+        return {
+          isOpenToday: true,
+          isOpenNow: false,
+          label: "Abre hoy",
+          badgeClass: "bg-sky-100 text-sky-800 border-sky-200"
+        };
+      }
+
+      return {
+        isOpenToday: true,
+        isOpenNow: true,
+        label: "Abre este día",
+        badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-200"
+      };
+    }
+
+    function getFilteredBelenes() {
+      return BELENES_DATA.filter(b => {
+        const isVisited = state.visitedIds.includes(b.id);
+        const status = checkOpenStatus(b);
+
+        if (state.activeFilter === 'pending' && isVisited) return false;
+        if (state.activeFilter === 'visited' && !isVisited) return false;
+        if (state.activeFilter === 'open' && !status.isOpenToday) return false;
+        if (['Entidades', 'Particulares', 'Fuera de concurso'].includes(state.activeFilter)) {
+          if (b.category !== state.activeFilter) return false;
+        }
+
+        if (state.searchQuery.trim() !== '') {
+          const q = state.searchQuery.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          const haystack = `${b.name} ${b.address} ${b.category} ${b.note || ''} ${b.detailChallenge || ''}`
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
+          if (!haystack.includes(q)) return false;
+        }
+
+        return true;
+      });
+    }
+
+    // =========================================================================
+    // 4. INICIALIZACIÓN Y ACTUALIZACIÓN DEL MAPA LEAFLET (SIN API KEY)
+    // =========================================================================
+    function initMap() {
+      const sanFernandoCenter = [36.4648, -6.1987];
+      map = L.map('map', {
+        center: sanFernandoCenter,
+        zoom: 15,
+        zoomControl: false
+      });
+
+      L.control.zoom({ position: 'topright' }).addTo(map);
+
+      streetLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, USGS, NOAA',
+        maxZoom: 19
+      });
+
+      imageryLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics',
+        maxZoom: 19
+      });
+
+      let imageryErrors = 0;
+      imageryLayer.on('tileerror', () => {
+        imageryErrors++;
+        if (imageryErrors >= 4 && currentBaseLayer === 'imagery') {
+          setBaseLayer('street');
+          showToast("Respaldo activado: Callejero Esri", "fa-map");
+        }
+      });
+
+      streetLayer.addTo(map);
+      currentBaseLayer = 'street';
+      updateLayerButtonLabel();
+
+      markersLayer = L.layerGroup().addTo(map);
+      renderMarkers();
+    }
+
+    function setBaseLayer(type) {
+      if (!map || !streetLayer || !imageryLayer) return;
+      if (type === 'imagery') {
+        if (map.hasLayer(streetLayer)) map.removeLayer(streetLayer);
+        if (!map.hasLayer(imageryLayer)) imageryLayer.addTo(map);
+        currentBaseLayer = 'imagery';
+      } else {
+        if (map.hasLayer(imageryLayer)) map.removeLayer(imageryLayer);
+        if (!map.hasLayer(streetLayer)) streetLayer.addTo(map);
+        currentBaseLayer = 'street';
+      }
+      updateLayerButtonLabel();
+    }
+
+    function toggleMapLayer() {
+      if (currentBaseLayer === 'street') {
+        setBaseLayer('imagery');
+        showToast("Vista Satélite Esri activada", "fa-satellite");
+      } else {
+        setBaseLayer('street');
+        showToast("Vista Callejero Esri activada", "fa-map");
+      }
+    }
+
+    function updateLayerButtonLabel() {
+      const label = document.getElementById('layer-label');
+      if (label) {
+        label.textContent = currentBaseLayer === 'street' ? 'Satélite' : 'Callejero';
+      }
+    }
+
+    function renderMarkers() {
+      if (!markersLayer) return;
+      markersLayer.clearLayers();
+      markersById = {};
+
+      const filtered = getFilteredBelenes();
+      filtered.forEach(belen => {
+        if (typeof belen.lat !== 'number' || typeof belen.lng !== 'number') return;
+
+        const isVisited = state.visitedIds.includes(belen.id);
+        const isVoted = state.userVoteId === belen.id;
+        const totalVotes = (belen.baseVotes || 0) + (isVoted ? 1 : 0);
+        const status = checkOpenStatus(belen);
+        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${belen.lat},${belen.lng}`;
+
+        const bgColor = isVisited ? '#059669' : '#881337';
+        const ringStyle = isVoted ? 'box-shadow: 0 0 0 3px #facc15, 0 4px 10px rgba(0,0,0,0.35);' : '';
+
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="custom-pin" style="width: 28px; height: 28px; background-color: ${bgColor}; ${ringStyle}">${isVisited ? '<i class="fa-solid fa-check text-[11px]"></i>' : belen.id}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+          popupAnchor: [0, -14]
+        });
+
+        const marker = L.marker([belen.lat, belen.lng], { icon }).addTo(markersLayer);
+
+        const popupHtml = `
+          <div class="bg-cream-50 text-night-900">
+            <div class="bg-gradient-to-r from-night-900 to-burgundy-900 text-white px-3.5 py-2.5">
+              <div class="flex items-center justify-between gap-2 text-[10px] text-gold-300 font-semibold mb-0.5">
+                <span>#${belen.id} · ${belen.category}</span>
+                <span>❤️ ${totalVotes}</span>
+              </div>
+              <h3 class="font-serif font-bold text-sm leading-snug text-white">${belen.name}</h3>
+            </div>
+            <div class="p-3 space-y-2 text-xs">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${status.badgeClass}">${status.label}</span>
+                <span class="text-[10px] font-bold ${isVisited ? 'text-emerald-700' : 'text-burgundy-800'}">${isVisited ? '✓ Visitado' : 'Pendiente'}</span>
+              </div>
+              <p class="text-[11px] text-slate-600 leading-snug"><i class="fa-solid fa-location-dot text-burgundy-700 mr-1"></i>${belen.address}</p>
+              <p class="text-[11px] text-slate-600 leading-snug"><i class="fa-regular fa-clock text-gold-600 mr-1"></i>${belen.schedule}</p>
+              ${belen.phone ? `<a href="tel:${belen.phone}" class="block text-center py-1 px-2 rounded-lg bg-amber-100 text-amber-950 text-[11px] font-bold"><i class="fa-solid fa-phone mr-1"></i>Cita: ${belen.phone}</a>` : ''}
+              <div class="grid grid-cols-2 gap-1.5 pt-1">
+                <button onclick="toggleVisited(${belen.id})" class="py-1.5 px-2 rounded-lg text-[11px] font-bold ${isVisited ? 'bg-emerald-600 text-white' : 'bg-burgundy-800 text-white'}">
+                  ${isVisited ? 'Visitado' : 'Marcar visto'}
+                </button>
+                <button onclick="openDetailModal(${belen.id})" class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-white border border-cream-200 text-night-900">
+                  Reto / Fotos
+                </button>
+              </div>
+              <a href="${mapsUrl}" target="_blank" rel="noopener" class="block text-center py-1.5 px-2 rounded-lg bg-night-900 text-gold-300 text-[11px] font-bold">
+                <i class="fa-solid fa-diamond-turn-right mr-1"></i>Cómo llegar en Maps
+              </a>
+            </div>
+          </div>
+        `;
+
+        marker.bindPopup(popupHtml);
+        markersById[belen.id] = marker;
+      });
+    }
+
+    function recenterMap() {
+      if (!map) return;
+      map.setView([36.4648, -6.1987], 15, { animate: true });
+    }
+
+    // =========================================================================
+    // 5. RENDERIZADO DE UI (PROGRESO, FILTROS, LISTA, MODALES)
+    // =========================================================================
+    function updateProgressUI() {
+      const total = BELENES_DATA.length;
+      const visitedCount = state.visitedIds.length;
+      const pendingCount = Math.max(0, total - visitedCount);
+      const pct = total > 0 ? Math.round((visitedCount / total) * 100) : 0;
+
+      document.getElementById('progress-text').textContent = `${visitedCount} / ${total} visitados (${pct}%)`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+
+      const legVis = document.getElementById('legend-visited');
+      const legPen = document.getElementById('legend-pending');
+      if (legVis) legVis.textContent = visitedCount;
+      if (legPen) legPen.textContent = pendingCount;
+    }
+
+    function renderFilterChips() {
+      const total = BELENES_DATA.length;
+      const visitedCount = state.visitedIds.length;
+      const pendingCount = Math.max(0, total - visitedCount);
+      const openCount = BELENES_DATA.filter(b => checkOpenStatus(b).isOpenToday).length;
+      const entCount = BELENES_DATA.filter(b => b.category === 'Entidades').length;
+      const parCount = BELENES_DATA.filter(b => b.category === 'Particulares').length;
+      const fcCount = BELENES_DATA.filter(b => b.category === 'Fuera de concurso').length;
+
+      const chips = [
+        { id: 'all', label: `Todos (${total})` },
+        { id: 'pending', label: `Pendientes (${pendingCount})` },
+        { id: 'visited', label: `Visitados (${visitedCount})` },
+        { id: 'open', label: `🕒 Abiertos (${openCount})` },
+        { id: 'Entidades', label: `Entidades (${entCount})` },
+        { id: 'Particulares', label: `Particulares (${parCount})` },
+        { id: 'Fuera de concurso', label: `Fuera concurso (${fcCount})` }
+      ];
+
+      const container = document.getElementById('filter-chips');
+      container.innerHTML = chips.map(chip => {
+        const active = state.activeFilter === chip.id;
+        return `
+          <button
+            onclick="setFilter('${chip.id}')"
+            class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition shrink-0 border ${
+              active
+                ? 'bg-burgundy-800 text-white border-burgundy-800 shadow-xs'
+                : 'bg-white text-night-800 border-cream-200 hover:bg-cream-200/60'
+            }"
+          >
+            ${chip.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderListView() {
+      const filtered = getFilteredBelenes();
+      const container = document.getElementById('belenes-list-container');
+      const summary = document.getElementById('list-summary').querySelector('span');
+      const resetBtn = document.getElementById('reset-filters-btn');
+
+      summary.textContent = `Mostrando ${filtered.length} de ${BELENES_DATA.length} belenes`;
+      if (state.activeFilter !== 'all' || state.searchQuery.trim() !== '') {
+        resetBtn.classList.remove('hidden');
+      } else {
+        resetBtn.classList.add('hidden');
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white border border-cream-200 rounded-2xl p-8 text-center space-y-2">
+            <i class="fa-solid fa-star-of-life text-2xl text-gold-500"></i>
+            <p class="font-serif font-bold text-base text-night-900">No hay belenes con este filtro</p>
+            <p class="text-xs text-slate-500">Prueba a cambiar el día de visita o limpiar la búsqueda.</p>
+            <button onclick="resetFilters()" class="mt-2 px-4 py-2 bg-burgundy-800 text-white rounded-xl text-xs font-semibold">Ver todos los belenes</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(belen => {
+        const isVisited = state.visitedIds.includes(belen.id);
+        const isVoted = state.userVoteId === belen.id;
+        const totalVotes = (belen.baseVotes || 0) + (isVoted ? 1 : 0);
+        const status = checkOpenStatus(belen);
+        const userPhotos = state.photosByBelen[belen.id] || [];
+        const challengeDone = userPhotos.length > 0;
+        const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${belen.lat},${belen.lng}`;
+
+        return `
+          <article class="bg-white border ${isVisited ? 'border-emerald-200 bg-emerald-50/20' : 'border-cream-200'} rounded-2xl p-4 shadow-xs transition hover:shadow-md">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="w-6 h-6 rounded-full ${isVisited ? 'bg-emerald-600' : 'bg-burgundy-800'} text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                  ${belen.id}
+                </span>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-cream-100 text-burgundy-800 border border-cream-200">
+                  ${belen.category}${belen.subcategory ? ' · ' + belen.subcategory : ''}
+                </span>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${status.badgeClass}">
+                  ${status.label}
+                </span>
+                ${challengeDone ? `
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <i class="fa-solid fa-camera-retro mr-1"></i>Reto completado
+                  </span>
+                ` : ''}
+              </div>
+
+              <button onclick="toggleVote(${belen.id})" class="px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 border transition shrink-0 ${isVoted ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'}">
+                <span>❤️</span>
+                <span>${totalVotes}</span>
+              </button>
+            </div>
+
+            <h3 onclick="openDetailModal(${belen.id})" class="font-serif font-bold text-base sm:text-lg text-night-900 leading-snug cursor-pointer hover:text-burgundy-800">
+              ${belen.name}
+            </h3>
+
+            <div class="mt-2 space-y-1 text-xs text-slate-600">
+              <p class="flex items-start gap-2">
+                <i class="fa-solid fa-location-dot text-burgundy-700 mt-0.5 w-3.5 text-center shrink-0"></i>
+                <span>${belen.address}</span>
+              </p>
+              <p class="flex items-start gap-2">
+                <i class="fa-regular fa-clock text-gold-600 mt-0.5 w-3.5 text-center shrink-0"></i>
+                <span>${belen.schedule}</span>
+              </p>
+              ${belen.note ? `
+                <p class="flex items-start gap-2 text-burgundy-800 font-medium">
+                  <i class="fa-solid fa-sparkles text-gold-600 mt-0.5 w-3.5 text-center shrink-0"></i>
+                  <span>${belen.note}</span>
+                </p>
+              ` : ''}
+              ${belen.detailChallenge ? `
+                <p class="flex items-start gap-2 text-amber-950 bg-amber-50/90 border border-amber-200/80 rounded-xl px-2.5 py-1.5 mt-1.5">
+                  <i class="fa-solid fa-magnifying-glass-plus text-amber-700 mt-0.5 w-3.5 text-center shrink-0"></i>
+                  <span><strong>Reto del detalle:</strong> ${belen.detailChallenge}</span>
+                </p>
+              ` : ''}
+            </div>
+
+            ${belen.phone ? `
+              <div class="mt-2.5">
+                <a href="tel:${belen.phone}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold hover:bg-amber-100 transition">
+                  <i class="fa-solid fa-phone"></i> Llamar cita previa: ${belen.phone}
+                </a>
+              </div>
+            ` : ''}
+
+            <div class="mt-3.5 pt-3 border-t border-cream-200 flex flex-wrap items-center gap-2">
+              <button onclick="toggleVisited(${belen.id})" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                isVisited
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-cream-100 text-night-900 border border-cream-200 hover:bg-emerald-50'
+              }">
+                <i class="fa-solid ${isVisited ? 'fa-circle-check' : 'fa-circle'}"></i>
+                ${isVisited ? 'Visitado' : 'Marcar visitado'}
+              </button>
+
+              <button onclick="focusOnMap(${belen.id})" class="py-2 px-3 rounded-xl bg-cream-100 hover:bg-cream-200 text-night-900 border border-cream-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-map-pin text-burgundy-700"></i> Mapa
+              </button>
+
+              <a href="${mapsUrl}" target="_blank" rel="noopener" class="py-2 px-3 rounded-xl bg-night-900 hover:bg-night-800 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-diamond-turn-right text-gold-400"></i> Ir
+              </a>
+
+              <button onclick="openDetailModal(${belen.id})" class="py-2 px-3 rounded-xl bg-burgundy-50 hover:bg-burgundy-100 text-burgundy-800 border border-burgundy-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-camera"></i>
+                <span>${userPhotos.length > 0 ? `Fotos (${userPhotos.length})` : 'Reto / Fotos'}</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. INTERACCIONES PRINCIPALES (VISITAR, VOTAR, NAVEGACIÓN, FOTOS)
+    // =========================================================================
+    function toggleVisited(id) {
+      const idx = state.visitedIds.indexOf(id);
+      if (idx > -1) {
+        state.visitedIds.splice(idx, 1);
+        showToast("Marcado como pendiente", "fa-rotate-left");
+      } else {
+        state.visitedIds.push(id);
+        showToast("¡Belén visitado guardado!", "fa-circle-check");
+      }
+      saveVisited();
+      refreshAll();
+    }
+
+    function toggleVote(id) {
+      if (state.userVoteId === id) {
+        state.userVoteId = null;
+        showToast("Voto retirado", "fa-heart-crack");
+      } else {
+        state.userVoteId = id;
+        const belen = BELENES_DATA.find(b => b.id === id);
+        showToast(`Has votado por: ${belen ? belen.name : 'Belén'}`, "fa-heart");
+      }
+      saveVote();
+      refreshAll();
+    }
+
+    function switchView(view) {
+      state.activeView = view;
+      const mapView = document.getElementById('view-map');
+      const listView = document.getElementById('view-list');
+      const tabMap = document.getElementById('tab-map');
+      const tabList = document.getElementById('tab-list');
+
+      if (view === 'map') {
+        mapView.classList.remove('hidden');
+        listView.classList.add('hidden');
+        tabMap.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition bg-cream-50 text-burgundy-800 shadow";
+        tabList.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition text-cream-200 hover:text-white";
+        setTimeout(() => { if (map) map.invalidateSize(); }, 80);
+      } else {
+        mapView.classList.add('hidden');
+        listView.classList.remove('hidden');
+        tabList.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition bg-cream-50 text-burgundy-800 shadow";
+        tabMap.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition text-cream-200 hover:text-white";
+      }
+    }
+
+    function focusOnMap(id) {
+      const belen = BELENES_DATA.find(b => b.id === id);
+      if (!belen) return;
+      switchView('map');
+      setTimeout(() => {
+        map.setView([belen.lat, belen.lng], 17, { animate: true });
+        if (markersById[id]) {
+          markersById[id].openPopup();
+        }
+      }, 120);
+    }
+
+    function setFilter(filterId) {
+      state.activeFilter = filterId;
+      refreshAll();
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = val;
+      const clearBtn = document.getElementById('clear-search');
+      if (val.trim() !== '') {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      refreshAll();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('search-input');
+      input.value = '';
+      handleSearch('');
+    }
+
+    function handleDayChange(dayVal) {
+      state.selectedDay = dayVal;
+      refreshAll();
+    }
+
+    function resetFilters() {
+      state.activeFilter = 'all';
+      state.searchQuery = '';
+      state.selectedDay = 'auto';
+      document.getElementById('search-input').value = '';
+      document.getElementById('day-selector').value = 'auto';
+      document.getElementById('clear-search').classList.add('hidden');
+      refreshAll();
+    }
+
+    // =========================================================================
+    // 7. MODAL DE FICHA DETALLADA, RETO DEL DETALLE Y ENVÍO/MODERACIÓN DE FOTOS
+    // =========================================================================
+    function openDetailModal(id) {
+      state.activeModalId = id;
+      const belen = BELENES_DATA.find(b => b.id === id);
+      if (!belen) return;
+
+      const isVisited = state.visitedIds.includes(belen.id);
+      const isVoted = state.userVoteId === belen.id;
+      const totalVotes = (belen.baseVotes || 0) + (isVoted ? 1 : 0);
+      const status = checkOpenStatus(belen);
+      const photos = state.photosByBelen[belen.id] || [];
+      const challengeDone = photos.length > 0;
+      const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${belen.lat},${belen.lng}`;
+
+      document.getElementById('modal-category-badge').textContent =
+        `${belen.category}${belen.subcategory ? ' · ' + belen.subcategory : ''} · #${belen.id}`;
+      document.getElementById('modal-title').textContent = belen.name;
+
+      document.getElementById('modal-body').innerHTML = `
+        <!-- Información principal -->
+        <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${status.badgeClass}">${status.label}</span>
+            <span class="text-xs font-bold text-rose-700">❤️ ${totalVotes} votos</span>
+          </div>
+          <p class="text-xs text-slate-700 flex items-start gap-2 pt-1">
+            <i class="fa-solid fa-location-dot text-burgundy-700 mt-0.5"></i>
+            <span><strong>Dirección:</strong> ${belen.address}</span>
+          </p>
+          <p class="text-xs text-slate-700 flex items-start gap-2">
+            <i class="fa-regular fa-clock text-gold-600 mt-0.5"></i>
+            <span><strong>Horario:</strong> ${belen.schedule}</span>
+          </p>
+          ${belen.note ? `
+            <p class="text-xs text-burgundy-900 bg-burgundy-50 p-2 rounded-xl border border-burgundy-100">
+              <i class="fa-solid fa-sparkles text-gold-600 mr-1"></i> ${belen.note}
+            </p>
+          ` : ''}
+          ${belen.phone ? `
+            <a href="tel:${belen.phone}" class="mt-1 flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl bg-amber-100 text-amber-950 font-bold text-xs hover:bg-amber-200 transition">
+              <i class="fa-solid fa-phone"></i> Llamar para cita previa (${belen.phone})
+            </a>
+          ` : ''}
+        </div>
+
+        <!-- Reto del Detalle -->
+        <div class="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+              <i class="fa-solid fa-magnifying-glass-plus text-amber-700"></i> Reto del Detalle
+            </span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${challengeDone ? 'bg-emerald-600 text-white' : 'bg-amber-200/80 text-amber-950'}">
+              ${challengeDone ? '✓ Reto completado' : 'Pendiente de foto'}
+            </span>
+          </div>
+          <p class="text-xs text-amber-950 leading-relaxed">
+            ${belen.detailChallenge || 'Busca un detalle especial del montaje y compártelo.'}
+          </p>
+          <p class="text-[11px] text-amber-900/80">
+            * Recuerda pedir permiso antes de hacer fotos y que esta guía es independiente (no oficial).
+          </p>
+        </div>
+
+        <!-- Botones rápidos -->
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="toggleVisited(${belen.id})" class="py-2.5 px-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1 transition ${
+            isVisited ? 'bg-emerald-600 text-white' : 'bg-white border border-cream-200 text-night-900 hover:bg-emerald-50'
+          }">
+            <i class="fa-solid ${isVisited ? 'fa-circle-check' : 'fa-circle'} text-sm"></i>
+            <span>${isVisited ? 'Visitado' : 'Marcar visto'}</span>
+          </button>
+
+          <button onclick="toggleVote(${belen.id})" class="py-2.5 px-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1 border transition ${
+            isVoted ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+          }">
+            <span class="text-sm leading-none">❤️</span>
+            <span>${isVoted ? 'Tu favorito' : 'Votar favorito'}</span>
+          </button>
+
+          <a href="${mapsUrl}" target="_blank" rel="noopener" class="py-2.5 px-2 rounded-xl bg-night-900 text-white text-xs font-bold flex flex-col items-center justify-center gap-1 hover:bg-night-800 transition">
+            <i class="fa-solid fa-diamond-turn-right text-gold-400 text-sm"></i>
+            <span>Cómo llegar</span>
+          </a>
+        </div>
+
+        <!-- Galería local + Propuesta para moderación -->
+        <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-serif font-bold text-sm text-night-900">Tus fotos y envío a revisión</h3>
+              <p class="text-[11px] text-slate-500">Se guardan en tu móvil y puedes preparar el envío para revisar antes de publicar</p>
+            </div>
+            <label class="cursor-pointer bg-burgundy-800 hover:bg-burgundy-700 active:scale-95 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition shadow-xs shrink-0">
+              <i class="fa-solid fa-camera"></i>
+              <span>Añadir foto</span>
+              <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, ${belen.id})" />
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            ${photos.length === 0 ? `
+              <div class="col-span-2 border-2 border-dashed border-gold-500/50 bg-cream-50 rounded-2xl p-4 text-center space-y-1">
+                <div class="w-9 h-9 rounded-full bg-gold-500/15 text-gold-600 flex items-center justify-center mx-auto">
+                  <i class="fa-regular fa-image text-base"></i>
+                </div>
+                <p class="text-xs font-semibold text-night-800">Sin fotos guardadas aún</p>
+                <p class="text-[11px] text-slate-500">Sube una foto del belén o del reto del detalle para guardar tu borrador.</p>
+              </div>
+            ` : photos.map((src, idx) => `
+              <div class="relative group rounded-xl overflow-hidden border border-cream-200 aspect-4/3 bg-slate-100">
+                <img src="${src}" alt="Foto ${idx + 1} de ${belen.name}" class="w-full h-full object-cover" />
+                <span class="absolute bottom-1.5 left-1.5 bg-night-950/75 text-white text-[10px] px-2 py-0.5 rounded-md font-medium">
+                  ${idx === 0 ? 'Foto del reto' : `Foto #${idx + 1}`}
+                </span>
+                <button onclick="deletePhoto(${belen.id}, ${idx})" title="Eliminar foto" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600/90 text-white text-[10px] flex items-center justify-center shadow">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Preparar envío para moderación (WhatsApp / Copiar) -->
+          <div class="pt-2 border-t border-cream-200 space-y-2">
+            <label class="block text-[11px] font-semibold text-night-800">Comentario / nota para moderación (opcional):</label>
+            <input id="mod-note-${belen.id}" type="text" placeholder="Ej: Encontré el detalle y pedí permiso para la foto..." class="w-full px-3 py-1.5 rounded-xl border border-cream-200 text-xs bg-cream-50 focus:outline-none focus:border-burgundy-700" />
+            <div class="flex flex-wrap gap-2">
+              <button onclick="prepareSubmission(${belen.id})" class="flex-1 py-2 px-3 rounded-xl bg-burgundy-50 hover:bg-burgundy-100 text-burgundy-900 border border-burgundy-200 text-xs font-bold transition">
+                <i class="fa-solid fa-paper-plane mr-1"></i> Preparar envío a revisión
+              </button>
+              <a id="wa-share-${belen.id}" href="#" target="_blank" rel="noopener" class="hidden py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold items-center gap-1 transition">
+                <i class="fa-brands fa-whatsapp"></i> WhatsApp
+              </a>
+            </div>
+            <div id="submission-box-${belen.id}" class="hidden bg-cream-50 border border-cream-200 rounded-xl p-2.5 space-y-1.5">
+              <p class="text-[11px] font-semibold text-night-800">Resumen listo para enviar (adjunta la foto desde tu galería):</p>
+              <pre id="submission-text-${belen.id}" class="text-[11px] text-slate-700 whitespace-pre-wrap font-sans bg-white p-2 rounded-lg border border-cream-200"></pre>
+              <button onclick="copySubmissionText(${belen.id})" class="text-[11px] font-bold text-burgundy-800 hover:underline">
+                <i class="fa-regular fa-copy mr-1"></i> Copiar texto
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      state.activeModalId = null;
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    function prepareSubmission(belenId) {
+      const belen = BELENES_DATA.find(b => b.id === belenId);
+      if (!belen) return;
+      const noteInput = document.getElementById(`mod-note-${belenId}`);
+      const extraNote = noteInput ? noteInput.value.trim() : '';
+      const photoCount = (state.photosByBelen[belenId] || []).length;
+
+      const summary = [
+        `📸 *Propuesta de foto — Ruta Belenes San Fernando 2026*`,
+        `• *Belén:* #${belen.id} ${belen.name} (${belen.address})`,
+        `• *Reto del detalle:* ${belen.detailChallenge || 'Detalle del montaje'}`,
+        `• *Fotos guardadas en mi móvil:* ${photoCount}`,
+        extraNote ? `• *Nota:* ${extraNote}` : `• *Permiso:* Confirmado al fotografiar`,
+        `_(Guía ciudadana independiente — pendiente de revisión antes de publicar)_`
+      ].join('\n');
+
+      state.lastSubmissionSummary = summary;
+      const box = document.getElementById(`submission-box-${belenId}`);
+      const pre = document.getElementById(`submission-text-${belenId}`);
+      const waLink = document.getElementById(`wa-share-${belenId}`);
+
+      if (box && pre) {
+        pre.textContent = summary;
+        box.classList.remove('hidden');
+      }
+      if (waLink) {
+        waLink.href = `https://wa.me/?text=${encodeURIComponent(summary)}`;
+        waLink.classList.remove('hidden');
+        waLink.classList.add('inline-flex');
+      }
+      showToast("Resumen de envío preparado", "fa-paper-plane");
+    }
+
+    function copySubmissionText(belenId) {
+      const pre = document.getElementById(`submission-text-${belenId}`);
+      const text = pre ? pre.textContent : state.lastSubmissionSummary;
+      if (!text) return;
+
+      const tempArea = document.createElement('textarea');
+      tempArea.value = text;
+      tempArea.setAttribute('readonly', '');
+      tempArea.style.position = 'absolute';
+      tempArea.style.left = '-9999px';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast("Texto copiado al portapapeles", "fa-copy");
+      } catch (e) {
+        showToast("No se pudo copiar automáticamente", "fa-triangle-exclamation");
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    function handlePhotoUpload(event, belenId) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxDim = 900;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+
+          if (!state.photosByBelen[belenId]) {
+            state.photosByBelen[belenId] = [];
+          }
+          state.photosByBelen[belenId].push(compressedDataUrl);
+          savePhotos();
+          showToast("Foto añadida · ¡Reto del detalle marcado!", "fa-camera");
+          openDetailModal(belenId);
+          renderListView();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function deletePhoto(belenId, index) {
+      if (!state.photosByBelen[belenId]) return;
+      state.photosByBelen[belenId].splice(index, 1);
+      savePhotos();
+      showToast("Foto eliminada", "fa-trash");
+      openDetailModal(belenId);
+      renderListView();
+    }
+
+    // =========================================================================
+    // 8. MODAL TOP RANKING FAVORITOS Y MODAL ADMIN JSON
+    // =========================================================================
+    function openRankingModal() {
+      const ranked = BELENES_DATA
+        .map(b => ({
+          ...b,
+          totalVotes: (b.baseVotes || 0) + (state.userVoteId === b.id ? 1 : 0),
+          isUserVote: state.userVoteId === b.id
+        }))
+        .sort((a, b) => b.totalVotes - a.totalVotes);
+
+      const maxVotes = ranked[0]?.totalVotes || 1;
+      const body = document.getElementById('ranking-body');
+
+      body.innerHTML = ranked.map((item, idx) => {
+        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        const widthPct = Math.round((item.totalVotes / maxVotes) * 100);
+
+        return `
+          <div class="bg-white border ${item.isUserVote ? 'border-rose-300 bg-rose-50/40' : 'border-cream-200'} rounded-2xl p-3 flex items-center gap-3">
+            <div class="w-8 text-center font-bold text-sm shrink-0 ${idx < 3 ? 'text-lg' : 'text-slate-500'}">
+              ${medal}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-serif font-bold text-xs sm:text-sm text-night-900 truncate">${item.name}</p>
+                <span class="text-xs font-bold text-rose-700 shrink-0">❤️ ${item.totalVotes}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 truncate">${item.category} · ${item.address}</p>
+              <div class="w-full h-1.5 bg-cream-100 rounded-full overflow-hidden mt-1.5">
+                <div class="h-full ${item.isUserVote ? 'bg-rose-600' : 'bg-gold-500'} rounded-full" style="width: ${widthPct}%"></div>
+              </div>
+            </div>
+            <button onclick="toggleVote(${item.id}); openRankingModal();" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border shrink-0 transition ${
+              item.isUserVote
+                ? 'bg-rose-600 text-white border-rose-600'
+                : 'bg-cream-50 text-night-800 border-cream-200 hover:bg-rose-50'
+            }">
+              ${item.isUserVote ? 'Votado' : 'Votar'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('ranking-modal').classList.remove('hidden');
+    }
+
+    function closeRankingModal() {
+      document.getElementById('ranking-modal').classList.add('hidden');
+    }
+
+    function openAdminModal() {
+      const body = document.getElementById('admin-body');
+      const jsonPretty = JSON.stringify(BELENES_DATA, null, 2);
+
+      body.innerHTML = `
+        <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2">
+          <p class="font-bold text-night-900">Actualización en GitHub Pages</p>
+          <p class="text-slate-600 leading-relaxed">
+            Para publicar cambios a todos los visitantes en GitHub Pages, edita o sube el <code class="bg-cream-100 px-1.5 py-0.5 rounded">index.html</code> actualizado en tu repositorio. También puedes exportar o importar aquí el JSON de los belenes para probar cambios locales.
+          </p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="copyCatalogJson()" class="px-3 py-1.5 rounded-xl bg-night-900 text-white font-semibold hover:bg-night-800 transition">
+              <i class="fa-regular fa-copy mr-1"></i> Copiar JSON
+            </button>
+            <button onclick="downloadCatalogJson()" class="px-3 py-1.5 rounded-xl bg-burgundy-800 text-white font-semibold hover:bg-burgundy-700 transition">
+              <i class="fa-solid fa-download mr-1"></i> Descargar belenes.json
+            </button>
+            <button onclick="restoreDefaultCatalog()" class="px-3 py-1.5 rounded-xl bg-cream-100 text-night-800 border border-cream-200 font-semibold hover:bg-cream-200 transition">
+              Restaurar base 2026
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2">
+          <label for="admin-json-textarea" class="block font-bold text-night-900">Importar / editar JSON del catálogo:</label>
+          <textarea id="admin-json-textarea" rows="8" class="w-full p-2.5 rounded-xl border border-cream-200 bg-cream-50 font-mono text-[11px] focus:outline-none focus:border-burgundy-700">${jsonPretty}</textarea>
+          <button onclick="applyCatalogJson()" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition">
+            Aplicar JSON en este navegador
+          </button>
+        </div>
+      `;
+
+      document.getElementById('admin-modal').classList.remove('hidden');
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-modal').classList.add('hidden');
+    }
+
+    function copyCatalogJson() {
+      const text = JSON.stringify(BELENES_DATA, null, 2);
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'absolute';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast("JSON copiado al portapapeles", "fa-copy");
+      } catch (e) {
+        showToast("Error al copiar JSON", "fa-triangle-exclamation");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadCatalogJson() {
+      try {
+        const blob = new Blob([JSON.stringify(BELENES_DATA, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'belenes-san-fernando-2026.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Descargado belenes-san-fernando-2026.json", "fa-download");
+      } catch (e) {
+        showToast("No se pudo descargar el archivo", "fa-triangle-exclamation");
+      }
+    }
+
+    function applyCatalogJson() {
+      const ta = document.getElementById('admin-json-textarea');
+      if (!ta) return;
+      try {
+        const parsed = JSON.parse(ta.value);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          showToast("El JSON debe ser un array de belenes", "fa-triangle-exclamation");
+          return;
+        }
+        BELENES_DATA = parsed;
+        localStorage.setItem(STORAGE_KEYS.CATALOG, JSON.stringify(BELENES_DATA));
+        refreshAll();
+        showToast(`Catálogo actualizado (${BELENES_DATA.length} belenes)`, "fa-circle-check");
+      } catch (e) {
+        showToast("JSON no válido: revisa la sintaxis", "fa-triangle-exclamation");
+      }
+    }
+
+    function restoreDefaultCatalog() {
+      BELENES_DATA = INITIAL_BELENES.map(b => ({ ...b }));
+      localStorage.removeItem(STORAGE_KEYS.CATALOG);
+      refreshAll();
+      openAdminModal();
+      showToast("Catálogo base 2026 restaurado", "fa-rotate-left");
+    }
+
+    // =========================================================================
+    // 9. UTILIDADES Y ARRANQUE
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, iconClass = "fa-circle-check") {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').className = `fa-solid ${iconClass} text-gold-400`;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2300);
+    }
+
+    function refreshAll() {
+      updateProgressUI();
+      renderFilterChips();
+      renderMarkers();
+      renderListView();
+      if (state.activeModalId !== null) {
+        openDetailModal(state.activeModalId);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initMap();
+      refreshAll();
+    });
+  </script>
+</body>
+</html>
