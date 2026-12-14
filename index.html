@@ -67,7 +67,6 @@
       overflow-x: hidden;
     }
 
-    /* Ocultar scrollbar horizontal en chips de filtros */
     .no-scrollbar::-webkit-scrollbar {
       display: none;
     }
@@ -76,7 +75,6 @@
       scrollbar-width: none;
     }
 
-    /* Ajustes de Leaflet */
     #map {
       width: 100%;
       height: calc(100vh - 255px);
@@ -111,20 +109,13 @@
     .custom-pin:hover {
       transform: scale(1.15);
     }
-
-    @keyframes pulse-ring {
-      0% { transform: scale(0.95); opacity: 0.8; }
-      70% { transform: scale(1.25); opacity: 0; }
-      100% { transform: scale(0.95); opacity: 0; }
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-cream-50 text-night-900">
 
-  <!-- CABECERA PRINCIPAL (Azul noche + Dorado + Burdeos) -->
+  <!-- CABECERA PRINCIPAL -->
   <header class="bg-gradient-to-br from-night-950 via-night-900 to-burgundy-900 text-cream-50 shadow-lg sticky top-0 z-30">
     <div class="max-w-3xl mx-auto px-4 pt-3.5 pb-3">
-      <!-- Título y botón Ranking -->
       <div class="flex items-center justify-between gap-2 mb-2.5">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-500 to-gold-600 flex items-center justify-center text-night-950 shadow-md shrink-0">
@@ -144,21 +135,21 @@
         </button>
       </div>
 
-      <!-- Barra de progreso visual -->
+      <!-- Barra de progreso individual -->
       <div class="bg-night-950/60 border border-white/10 rounded-xl p-2.5">
         <div class="flex items-center justify-between text-xs mb-1.5">
           <span class="font-medium text-cream-200 flex items-center gap-1.5">
             <i class="fa-solid fa-route text-gold-400"></i> Tu progreso en La Isla
           </span>
-          <span id="progress-text" class="font-bold text-gold-400">5 / 24 visitados (21%)</span>
+          <span id="progress-text" class="font-bold text-gold-400">0 / 24 visitados (0%)</span>
         </div>
         <div class="w-full h-2.5 bg-night-800 rounded-full overflow-hidden p-0.5">
-          <div id="progress-bar" class="h-full bg-gradient-to-r from-gold-500 via-gold-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 20.8%;"></div>
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-gold-500 via-gold-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%;"></div>
         </div>
       </div>
     </div>
 
-    <!-- Pestañas principales: Mapa / Lista -->
+    <!-- Pestañas principales -->
     <div class="max-w-3xl mx-auto px-4">
       <div class="grid grid-cols-2 gap-1 bg-night-950/70 p-1 rounded-t-xl border-t border-x border-white/10">
         <button id="tab-map" onclick="switchView('map')" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition bg-cream-50 text-burgundy-800 shadow">
@@ -174,7 +165,6 @@
   <!-- BARRA DE BÚSQUEDA Y FILTROS RÁPIDOS -->
   <section class="bg-cream-100 border-b border-cream-200 sticky top-[148px] z-20 shadow-sm">
     <div class="max-w-3xl mx-auto px-3 py-2.5 space-y-2">
-      <!-- Buscador + Selector de día para comprobar horarios -->
       <div class="flex gap-2">
         <div class="relative flex-1">
           <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
@@ -190,7 +180,6 @@
           </button>
         </div>
 
-        <!-- Selector rápido de día -->
         <select id="day-selector" onchange="handleDayChange(this.value)" aria-label="Día de visita" class="bg-white border border-cream-200 rounded-xl px-2.5 py-2 text-xs font-medium text-night-800 focus:outline-none focus:border-burgundy-700 shrink-0">
           <option value="auto">🕒 Hoy / Ahora</option>
           <option value="1">Lunes</option>
@@ -203,10 +192,7 @@
         </select>
       </div>
 
-      <!-- Chips horizontales de filtros -->
-      <div id="filter-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-        <!-- Se rellenan dinámicamente con contadores -->
-      </div>
+      <div id="filter-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
     </div>
   </section>
 
@@ -217,24 +203,21 @@
     <div id="view-map" class="relative w-full">
       <div id="map"></div>
 
-      <!-- Leyenda flotante del mapa -->
       <div class="absolute bottom-4 left-3 z-20 bg-white/95 backdrop-blur-sm border border-cream-200 rounded-xl px-3 py-2 shadow-lg text-[11px] space-y-1">
         <div class="flex items-center gap-2 font-medium text-night-800">
           <span class="w-3 h-3 rounded-full bg-emerald-600 border border-white shadow-sm inline-block"></span>
-          <span>Visitado (<span id="legend-visited">5</span>)</span>
+          <span>Visitado (<span id="legend-visited">0</span>)</span>
         </div>
         <div class="flex items-center gap-2 font-medium text-night-800">
           <span class="w-3 h-3 rounded-full bg-burgundy-700 border border-white shadow-sm inline-block"></span>
-          <span>Pendiente (<span id="legend-pending">19</span>)</span>
+          <span>Pendiente (<span id="legend-pending">24</span>)</span>
         </div>
       </div>
 
-      <!-- Botón centrar San Fernando -->
       <button onclick="recenterMap()" title="Centrar mapa en San Fernando" class="absolute bottom-4 right-3 z-20 bg-white hover:bg-cream-100 active:scale-95 text-night-900 border border-cream-200 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center transition">
         <i class="fa-solid fa-crosshairs text-burgundy-700"></i>
       </button>
 
-      <!-- Selector rápido de capa de mapa (Callejero / Satélite) -->
       <button id="toggle-layer-btn" onclick="toggleMapLayer()" title="Cambiar entre Callejero y Satélite" class="absolute bottom-16 right-3 z-20 bg-white hover:bg-cream-100 active:scale-95 text-night-900 border border-cream-200 px-2.5 h-10 rounded-xl shadow-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition">
         <i class="fa-solid fa-layer-group text-burgundy-700"></i>
         <span id="layer-label">Satélite</span>
@@ -247,18 +230,16 @@
         <span>Mostrando 24 belenes</span>
         <button onclick="resetFilters()" class="text-burgundy-700 font-semibold hover:underline hidden" id="reset-filters-btn">Limpiar filtros</button>
       </div>
-      <div id="belenes-list-container" class="space-y-3">
-        <!-- Tarjetas generadas dinámicamente -->
-      </div>
+      <div id="belenes-list-container" class="space-y-3"></div>
     </div>
 
   </main>
 
-  <!-- PIE DE PÁGINA DISCRETO -->
+  <!-- PIE DE PÁGINA -->
   <footer class="bg-night-950 text-cream-200/70 text-center py-4 px-4 mt-auto border-t border-white/10">
     <div class="max-w-xl mx-auto space-y-2">
       <p class="text-[11px] leading-relaxed">
-        Guía ciudadana independiente de la Ruta de Belenes de San Fernando 2026. No oficial. Mapa y geocodificación: © OpenStreetMap contributors. Recuerda pedir siempre permiso antes de fotografiar.
+        Guía ciudadana independiente de la Ruta de Belenes de San Fernando 2026. No oficial. Cartografía: © Esri / OpenStreetMap contributors. Recuerda pedir siempre permiso antes de fotografiar.
       </p>
       <div class="flex items-center justify-center gap-3 text-[11px]">
         <button onclick="openAdminModal()" class="text-gold-400 hover:underline font-medium">
@@ -272,10 +253,9 @@
     </div>
   </footer>
 
-  <!-- MODAL DETALLE / ÁLBUM DE FOTOS / RETO DEL DETALLE / VOTACIÓN -->
+  <!-- MODAL DETALLE / ÁLBUM DE FOTOS / RETO DEL DETALLE -->
   <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-night-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-cream-50 w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col animate-slide-up">
-      <!-- Cabecera del modal -->
+    <div class="bg-cream-50 w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
       <div class="bg-gradient-to-r from-night-900 to-burgundy-900 text-white px-5 py-4 flex items-start justify-between gap-3">
         <div>
           <span id="modal-category-badge" class="inline-block text-[10px] uppercase tracking-wider font-bold px-2.5 py-0.5 rounded-full bg-gold-500/20 text-gold-300 border border-gold-400/30 mb-1">
@@ -287,11 +267,7 @@
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-
-      <!-- Cuerpo del modal -->
-      <div id="modal-body" class="p-5 overflow-y-auto space-y-4 text-sm">
-        <!-- Contenido dinámico -->
-      </div>
+      <div id="modal-body" class="p-5 overflow-y-auto space-y-4 text-sm"></div>
     </div>
   </div>
 
@@ -303,16 +279,14 @@
           <i class="fa-solid fa-trophy text-gold-400 text-lg"></i>
           <div>
             <h2 class="font-serif text-lg font-bold">Top Belenes Favoritos</h2>
-            <p class="text-[11px] text-cream-200/80">Votación popular · 1 voto por dispositivo</p>
+            <p id="ranking-subtitle" class="text-[11px] text-cream-200/80">Votación popular · 1 voto por dispositivo</p>
           </div>
         </div>
         <button onclick="closeRankingModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div id="ranking-body" class="p-4 overflow-y-auto space-y-2.5">
-        <!-- Lista de ranking -->
-      </div>
+      <div id="ranking-body" class="p-4 overflow-y-auto space-y-2.5"></div>
     </div>
   </div>
 
@@ -331,13 +305,11 @@
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
-      <div id="admin-body" class="p-4 overflow-y-auto space-y-3 text-xs">
-        <!-- Contenido dinámico -->
-      </div>
+      <div id="admin-body" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
     </div>
   </div>
 
-  <!-- TOAST NOTIFICACIÓN (Sin alert()) -->
+  <!-- TOAST NOTIFICACIÓN -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
     <div class="bg-night-900 text-cream-50 border border-gold-500/40 px-4 py-2.5 rounded-full shadow-xl text-xs font-medium flex items-center gap-2">
       <i id="toast-icon" class="fa-solid fa-circle-check text-gold-400"></i>
@@ -347,7 +319,20 @@
 
   <script>
     // =========================================================================
-    // 1. DATOS DE LOS 24 BELENES DE SAN FERNANDO 2026 (CON RETO DEL DETALLE)
+    // 0. CONFIGURACIÓN OPCIONAL DE VOTOS COMPARTIDOS (SUPABASE)
+    // =========================================================================
+    // Para que los votos se sumen entre todos los visitantes en GitHub Pages:
+    // 1. Crea un proyecto gratis en https://supabase.com
+    // 2. Crea la tabla "votos_belenes" con columnas:
+    //      device_id (text, primary key)
+    //      belen_id  (int4, not null)
+    // 3. Activa RLS y añade políticas públicas de SELECT, INSERT y UPDATE.
+    // 4. Pega aquí tu URL y tu clave pública anon:
+    const SUPABASE_URL = "";
+    const SUPABASE_ANON_KEY = "";
+
+    // =========================================================================
+    // 1. DATOS DE LOS 24 BELENES DE SAN FERNANDO 2026 (COORDENADAS VERIFICADAS)
     // =========================================================================
     const INITIAL_BELENES = [
       // ENTIDADES (9)
@@ -360,10 +345,8 @@
         note: "Casa de hermandad junto a la Iglesia Mayor",
         detailChallenge: "Observa los detalles del montaje de la Hermandad de la Soledad junto a la Iglesia Mayor.",
         phone: null,
-        defaultVisited: true,
         lat: 36.465813,
         lng: -6.19616,
-        baseVotes: 48,
         days: [0,1,2,3,4,5,6],
         hours: [[18, 21]]
       },
@@ -376,10 +359,8 @@
         note: null,
         detailChallenge: "Busca algún guiño cofrade o detalle arquitectónico en piedra/barro de la escena.",
         phone: null,
-        defaultVisited: false,
         lat: 36.468479,
         lng: -6.193982,
-        baseVotes: 27,
         days: [0,1,2,3,4,5,6],
         hours: [[19, 21]]
       },
@@ -392,10 +373,8 @@
         note: null,
         detailChallenge: "Fíjate en la iluminación cálida y los elementos tradicionales de la capilla.",
         phone: null,
-        defaultVisited: true,
         lat: 36.472327,
         lng: -6.197779,
-        baseVotes: 31,
         days: [0,1,2,3,4,5,6],
         hours: [[18, 21]]
       },
@@ -408,10 +387,8 @@
         note: null,
         detailChallenge: "Encuentra un oficio tradicional (panadero, herrero o aguador) en el montaje.",
         phone: null,
-        defaultVisited: false,
         lat: 36.470972,
         lng: -6.200709,
-        baseVotes: 22,
         days: [0,1,2,3,4,5,6],
         hours: [[9.5, 14], [19, 21.5]]
       },
@@ -424,10 +401,8 @@
         note: null,
         detailChallenge: "Observa los contrastes de perspectiva y vegetación natural en el conjunto.",
         phone: null,
-        defaultVisited: false,
         lat: 36.46922,
         lng: -6.193783,
-        baseVotes: 25,
         days: [0,1,2,3,4,5,6],
         hours: [[19, 21]]
       },
@@ -440,10 +415,8 @@
         note: null,
         detailChallenge: "Busca algún detalle rociero o de marisma/camino integrado en el belén.",
         phone: null,
-        defaultVisited: false,
         lat: 36.480372,
         lng: -6.183312,
-        baseVotes: 19,
         days: [5],
         hours: [[19, 21]]
       },
@@ -456,10 +429,8 @@
         note: null,
         detailChallenge: "Localiza el misterio central y los detalles de luz que guían la mirada.",
         phone: null,
-        defaultVisited: false,
         lat: 36.471147,
         lng: -6.198109,
-        baseVotes: 24,
         days: [0,1,2,3,4,5,6],
         hours: [[18.5, 21]]
       },
@@ -472,10 +443,8 @@
         note: "Apertura en días señalados",
         detailChallenge: "Fíjate en los detalles artesanales de las figuras y el entorno del portal.",
         phone: null,
-        defaultVisited: false,
         lat: 36.46058,
         lng: -6.201305,
-        baseVotes: 21,
         days: [1,2,3,4],
         hours: [[18, 20]]
       },
@@ -488,10 +457,8 @@
         note: null,
         detailChallenge: "Busca la escena de los pastores con el rebaño y anota un detalle curioso.",
         phone: null,
-        defaultVisited: false,
         lat: 36.45052,
         lng: -6.206406,
-        baseVotes: 18,
         days: [0,1,2,3,4,5,6],
         hours: [[18, 20]]
       },
@@ -506,10 +473,8 @@
         note: null,
         detailChallenge: "Busca un rincón doméstico o escalera/pasadizo trabajado con especial esmero.",
         phone: null,
-        defaultVisited: false,
         lat: 36.465569,
         lng: -6.199568,
-        baseVotes: 16,
         days: [1,5],
         hours: [[19, 21]]
       },
@@ -522,10 +487,8 @@
         note: "Llamar previamente para concertar visita",
         detailChallenge: "Tras concertar cita, fotografía un detalle de acabado artesanal del conjunto.",
         phone: "658501857",
-        defaultVisited: false,
         lat: 36.458598,
         lng: -6.212432,
-        baseVotes: 14,
         days: [0,1,2,3,4,5,6],
         hours: [[10, 21]],
         byAppointment: true
@@ -539,10 +502,8 @@
         note: null,
         detailChallenge: "Localiza algún elemento de albañilería, tinajas o enseres de la escena.",
         phone: null,
-        defaultVisited: false,
         lat: 36.467879,
         lng: -6.199507,
-        baseVotes: 15,
         days: [1,2,3,4,5],
         hours: [[17, 19]]
       },
@@ -555,10 +516,8 @@
         note: null,
         detailChallenge: "Busca un detalle de composición o iluminación que destaque en el plano general.",
         phone: "620169904",
-        defaultVisited: false,
         lat: 36.451636,
         lng: -6.20965,
-        baseVotes: 17,
         days: [1],
         hours: [[18.5, 20.5]],
         byAppointment: true
@@ -572,10 +531,8 @@
         note: null,
         detailChallenge: "Observa los volúmenes del terreno y capta un primer plano de una figura.",
         phone: "644698575",
-        defaultVisited: false,
         lat: 36.476201,
         lng: -6.196269,
-        baseVotes: 13,
         days: [1,3],
         hours: [[18.5, 20.5]],
         byAppointment: true
@@ -589,10 +546,8 @@
         note: null,
         detailChallenge: "Busca un detalle secundario (animales, vasijas o fuente) que dé vida a la escena.",
         phone: "639815591",
-        defaultVisited: false,
         lat: 36.451109,
         lng: -6.208342,
-        baseVotes: 19,
         days: [0,1,2,3,4,5,6],
         hours: [[17, 20]],
         byAppointment: true
@@ -606,10 +561,8 @@
         note: null,
         detailChallenge: "Fíjate en la ambientación del paisaje y retrata un rincón singular.",
         phone: null,
-        defaultVisited: false,
         lat: 36.472448,
         lng: -6.198562,
-        baseVotes: 12,
         days: [3],
         hours: [[18, 20]]
       },
@@ -622,10 +575,8 @@
         note: null,
         detailChallenge: "Localiza algún detalle de textura o ambientación navideña en el montaje.",
         phone: null,
-        defaultVisited: false,
         lat: 36.467423,
         lng: -6.199921,
-        baseVotes: 15,
         days: [1,2],
         hours: [[18, 19]]
       },
@@ -641,10 +592,8 @@
         note: null,
         detailChallenge: "Aprecia el trabajo comunitario y busca un detalle hecho a mano con cariño.",
         phone: null,
-        defaultVisited: false,
         lat: 36.460622,
         lng: -6.199836,
-        baseVotes: 20,
         days: [1,2,3,4,5],
         hours: [[9, 13.5]]
       },
@@ -658,10 +607,8 @@
         note: null,
         detailChallenge: "Busca la gran escena principal y algún guiño a la historia o rincones de La Isla.",
         phone: null,
-        defaultVisited: true,
         lat: 36.464971,
         lng: -6.198566,
-        baseVotes: 54,
         days: [0,1,2,3,4,5,6],
         hours: [[10, 14], [17.5, 21]]
       },
@@ -675,10 +622,8 @@
         note: null,
         detailChallenge: "Observa los detalles de la escenografía y capta un plano cercano del montaje.",
         phone: null,
-        defaultVisited: false,
         lat: 36.461932,
         lng: -6.200124,
-        baseVotes: 26,
         days: [0,1,2,3,4,5,6],
         hours: [[18.5, 20.5]]
       },
@@ -692,10 +637,8 @@
         note: null,
         detailChallenge: "Busca algún detalle simbólico o de composición en el conjunto de la hermandad.",
         phone: null,
-        defaultVisited: false,
         lat: 36.461892,
         lng: -6.200151,
-        baseVotes: 29,
         days: [2,3,4,5,6],
         hours: [[18, 20.5]]
       },
@@ -709,10 +652,8 @@
         note: "Antigua pescadería del Mercado Central",
         detailChallenge: "Fíjate en la profundidad de campo y los detalles belenísticos en la antigua pescadería.",
         phone: null,
-        defaultVisited: true,
         lat: 36.465865,
         lng: -6.199661,
-        baseVotes: 45,
         days: [0,1,2,3,4,5,6],
         hours: [[18.5, 20.5]]
       },
@@ -728,10 +669,8 @@
         note: null,
         detailChallenge: "Busca un detalle de construcción o ambientación que te haya llamado la atención.",
         phone: null,
-        defaultVisited: true,
         lat: 36.473097,
         lng: -6.197408,
-        baseVotes: 33,
         days: [0,1,2,3,4,5,6],
         hours: [[17.5, 20.5]]
       },
@@ -745,34 +684,35 @@
         note: null,
         detailChallenge: "Localiza un detalle característico del belén y anota su ubicación en la escena.",
         phone: "616300323",
-        defaultVisited: false,
         lat: 36.468833,
         lng: -6.192672,
-        baseVotes: 21,
         days: [6],
         hours: [[18, 20]],
         byAppointment: true
       }
     ];
 
-    // Catálogo activo (permite cargar JSON importado si el admin lo actualiza)
     let BELENES_DATA = INITIAL_BELENES.map(b => ({ ...b }));
 
     // =========================================================================
-    // 2. ESTADO DE LA APLICACIÓN Y PERSISTENCIA EN LOCALSTORAGE
+    // 2. ESTADO INDIVIDUAL POR USUARIO Y SISTEMA DE VOTOS
     // =========================================================================
     const STORAGE_KEYS = {
-      VISITED: 'sf_belenes_2026_visited',
-      VOTE: 'sf_belenes_2026_user_vote',
-      PHOTOS: 'sf_belenes_2026_photos',
-      CATALOG: 'sf_belenes_2026_catalog_json_v3',
-      COORDS: 'sf_belenes_2026_coords_override_v2'
+      VISITED: 'sf_belenes_2026_visited_v4',
+      VOTE: 'sf_belenes_2026_user_vote_v4',
+      DEVICE_ID: 'sf_belenes_2026_device_id',
+      PHOTOS: 'sf_belenes_2026_photos_v4',
+      CATALOG: 'sf_belenes_2026_catalog_json_v4',
+      COORDS: 'sf_belenes_2026_coords_override_v4'
     };
 
     let state = {
       visitedIds: [],
       userVoteId: null,
-      photosByBelen: {}, // { [id]: [dataUrl1, dataUrl2] }
+      deviceId: '',
+      sharedVotesCount: {}, // { [belenId]: totalVotosReales }
+      isSharedVotesActive: false,
+      photosByBelen: {},
       activeView: 'map',
       activeFilter: 'all',
       searchQuery: '',
@@ -788,7 +728,21 @@
     let imageryLayer = null;
     let currentBaseLayer = 'street';
 
+    function getOrCreateDeviceId() {
+      try {
+        let id = localStorage.getItem(STORAGE_KEYS.DEVICE_ID);
+        if (!id) {
+          id = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+          localStorage.setItem(STORAGE_KEYS.DEVICE_ID, id);
+        }
+        return id;
+      } catch (e) {
+        return 'dev_temp_' + Math.random().toString(36).slice(2);
+      }
+    }
+
     function loadState() {
+      state.deviceId = getOrCreateDeviceId();
       try {
         const savedCatalog = localStorage.getItem(STORAGE_KEYS.CATALOG);
         if (savedCatalog) {
@@ -798,13 +752,9 @@
           }
         }
 
+        // Cada usuario empieza en 0/24 y guarda solo lo suyo
         const savedVisited = localStorage.getItem(STORAGE_KEYS.VISITED);
-        if (savedVisited) {
-          state.visitedIds = JSON.parse(savedVisited);
-        } else {
-          state.visitedIds = BELENES_DATA.filter(b => b.defaultVisited).map(b => b.id);
-          saveVisited();
-        }
+        state.visitedIds = savedVisited ? JSON.parse(savedVisited) : [];
 
         const savedVote = localStorage.getItem(STORAGE_KEYS.VOTE);
         if (savedVote) {
@@ -817,7 +767,7 @@
         }
       } catch (e) {
         console.warn("Error leyendo localStorage:", e);
-        state.visitedIds = BELENES_DATA.filter(b => b.defaultVisited).map(b => b.id);
+        state.visitedIds = [];
       }
     }
 
@@ -847,6 +797,77 @@
       } catch (e) {
         showToast("Memoria llena en navegador: usa fotos más ligeras", "fa-triangle-exclamation");
       }
+    }
+
+    // Sincronización de votos compartidos con Supabase (si está configurado)
+    async function syncSharedVotes() {
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+        state.isSharedVotesActive = false;
+        return;
+      }
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/votos_belenes?select=device_id,belen_id`, {
+          headers: {
+            'apikey': SUPABASE_ANON_KEY,
+            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+          }
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        const counts = {};
+        let myRemoteVote = null;
+        rows.forEach(r => {
+          counts[r.belen_id] = (counts[r.belen_id] || 0) + 1;
+          if (r.device_id === state.deviceId) {
+            myRemoteVote = r.belen_id;
+          }
+        });
+        state.sharedVotesCount = counts;
+        state.isSharedVotesActive = true;
+        if (myRemoteVote !== null) {
+          state.userVoteId = myRemoteVote;
+          saveVote();
+        }
+        refreshAll();
+      } catch (e) {
+        console.warn("No se pudieron cargar los votos compartidos:", e);
+      }
+    }
+
+    async function pushSharedVote(belenId) {
+      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+      try {
+        if (belenId === null) {
+          await fetch(`${SUPABASE_URL}/rest/v1/votos_belenes?device_id=eq.${encodeURIComponent(state.deviceId)}`, {
+            method: 'DELETE',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+            }
+          });
+        } else {
+          await fetch(`${SUPABASE_URL}/rest/v1/votos_belenes?on_conflict=device_id`, {
+            method: 'POST',
+            headers: {
+              'apikey': SUPABASE_ANON_KEY,
+              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+              'Content-Type': 'application/json',
+              'Prefer': 'resolution=merge-duplicates'
+            },
+            body: JSON.stringify({ device_id: state.deviceId, belen_id: belenId })
+          });
+        }
+        await syncSharedVotes();
+      } catch (e) {
+        console.warn("Error enviando voto compartido:", e);
+      }
+    }
+
+    function getVotesForBelen(belen) {
+      if (state.isSharedVotesActive) {
+        return state.sharedVotesCount[belen.id] || 0;
+      }
+      return state.userVoteId === belen.id ? 1 : 0;
     }
 
     // =========================================================================
@@ -928,8 +949,12 @@
     }
 
     // =========================================================================
-    // 4. INICIALIZACIÓN Y ACTUALIZACIÓN DEL MAPA LEAFLET (SIN API KEY)
+    // 4. INICIALIZACIÓN Y ACTUALIZACIÓN DEL MAPA LEAFLET
     // =========================================================================
+    function getCoordinatesMapsUrl(belen) {
+      return `https://www.google.com/maps/dir/?api=1&destination=${belen.lat},${belen.lng}`;
+    }
+
     function initMap() {
       const sanFernandoCenter = [36.4648, -6.1987];
       map = L.map('map', {
@@ -998,215 +1023,6 @@
       }
     }
 
-    // Geocodificación de direcciones: prueba variantes de escritura y conserva los resultados en caché.
-    // Si solo encuentra la calle, el marcador se identifica como aproximado para revisión.
-    const GEO_CACHE_KEY = 'sf_belenes_2026_geocode_cache_v3';
-    let geocodingInProgress = false;
-
-    function getAddressMapsUrl(belen) {
-      const destination = `${belen.address}, San Fernando, Cádiz, España`;
-      return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
-    }
-
-    function sleep(ms) {
-      return new Promise(resolve => setTimeout(resolve, ms));
-    }
-
-    async function geocodeAddress(belen) {
-      // Variantes verificadas de las direcciones que el geocodificador no reconoció.
-      // Se prioriza el portal; si no existe resultado de portal, se acepta la calle como aproximación.
-      const special = {
-        1: [
-          'Callejón Virgen de la Soledad, 4-6, San Fernando, Cádiz, España',
-          'Calle Virgen de la Soledad, 4, San Fernando, Cádiz, España',
-          'Callejón de la Soledad, San Fernando, Cádiz, España'
-        ],
-        2: [
-          'Calle Escultor Alfonso Berraquero García, 4, San Fernando, Cádiz, España',
-          'Calle Escultor Alfonso Berraquero, 4, San Fernando, Cádiz, España'
-        ],
-        3: [
-          'Calle Patrona, 11, San Fernando, Cádiz, España'
-        ],
-        4: [
-          'Avenida Cayetano Roldán, San Fernando, Cádiz, España'
-        ],
-        7: [
-          'Parroquia del Santo Cristo, Plaza Madre Teresa de Calcuta, San Fernando, Cádiz, España'
-        ],
-        9: [
-          'Parroquia del Buen Pastor, Calle Buen Pastor, 80, San Fernando, Cádiz, España'
-        ],
-        15: [
-          'Calle Alcalde Rodríguez Viaña, 4, San Fernando, Cádiz, España',
-          'Calle Alcalde Rodriguez Viana, 4, San Fernando, Cádiz, España'
-        ],
-        20: [
-          'Calle Real, 104, San Fernando, Cádiz, España'
-        ],
-        21: [
-          'Calle Real, 104, San Fernando, Cádiz, España'
-        ],
-        22: [
-          'Antigua pescadería del Mercado Central, Calle Hermanos Laulhé, San Fernando, Cádiz, España',
-          'Mercado Central de San Fernando, Calle Hermanos Laulhé, España',
-          'Calle Hermanos Laulhé, Mercado Central, San Fernando, Cádiz, España'
-        ],
-        24: [
-          'Calle San Dimas, 12, San Fernando, Cádiz, España'
-        ]
-      };
-      const raw = belen.address || '';
-      const expanded = raw
-        .replace(/^C\.\s*/i, 'Calle ')
-        .replace(/^Av\.\s*/i, 'Avenida ')
-        .replace(/^Pl\.\s*/i, 'Plaza ')
-        .replace(/^Ctra\.\s*/i, 'Carretera ')
-        .replace(/\bS\/N\b/gi, '')
-        .replace(/,\s*\d+º?\s*[A-Z]?\s*[A-Z]?$/i, '')
-        .trim();
-      const streetOnly = expanded
-        .replace(/,?\s*\d+[A-Z]?(?:\s*,.*)?$/i, '')
-        .replace(/,\s*(bajo.*|local.*)$/i, '')
-        .trim();
-      const candidates = [...new Set([
-        ...(special[belen.id] || []),
-        `${raw}, San Fernando, Cádiz, España`,
-        `${expanded}, San Fernando, Cádiz, España`,
-        `${streetOnly}, San Fernando, Cádiz, España`
-      ].filter(q => q && !q.startsWith('undefined')) )];
-
-      const inSanFernando = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) &&
-        lat >= 36.40 && lat <= 36.51 && lng >= -6.25 && lng <= -6.15;
-      const belongsToSanFernando = (item) => {
-        const a = item.address || {};
-        const locality = [a.city, a.town, a.village, a.municipality, a.county, a.state_district].filter(Boolean).join(' ').toLowerCase();
-        return locality.includes('san fernando') && (locality.includes('cádiz') || locality.includes('cadiz') || !!a.city || !!a.town);
-      };
-
-      // Primero Nominatim. Se identifica como portal solo si el resultado aporta número de edificio.
-      for (let i = 0; i < candidates.length; i++) {
-        const query = candidates[i];
-        try {
-          const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=es&q=${encodeURIComponent(query)}`;
-          const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
-          if (response.ok) {
-            const results = await response.json();
-            const match = results.find(item => {
-              const lat = Number(item.lat), lng = Number(item.lon);
-              return inSanFernando(lat, lng) && belongsToSanFernando(item);
-            });
-            if (match) {
-              const hasNumber = !!(match.address && match.address.house_number);
-              return {
-                lat: Number(match.lat),
-                lng: Number(match.lon),
-                displayName: match.display_name || query,
-                precision: hasNumber ? 'address' : 'street'
-              };
-            }
-          }
-        } catch (e) { console.warn('Nominatim no disponible para', query, e); }
-        if (i < candidates.length - 1) await sleep(1100);
-      }
-
-      // Segundo intento con Photon: ayuda con nombres de calles y POI que Nominatim no devuelve.
-      for (let i = 0; i < candidates.length; i++) {
-        const query = candidates[i];
-        try {
-          const url = `https://photon.komoot.io/api/?limit=5&lang=es&q=${encodeURIComponent(query)}`;
-          const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
-          if (response.ok) {
-            const data = await response.json();
-            const features = (data.features || []).filter(feature => {
-              const coords = feature.geometry && feature.geometry.coordinates;
-              return coords && inSanFernando(Number(coords[1]), Number(coords[0]));
-            });
-            const match = features.find(feature => {
-              const props = feature.properties || {};
-              const placeText = `${props.city || ''} ${props.district || ''} ${props.county || ''} ${props.state || ''} ${props.country || ''}`.toLowerCase();
-              return placeText.includes('san fernando');
-            });
-            if (match) {
-              const coords = match.geometry.coordinates;
-              const props = match.properties || {};
-              return {
-                lat: Number(coords[1]),
-                lng: Number(coords[0]),
-                displayName: [props.name, props.street, props.housenumber, props.city, props.state].filter(Boolean).join(', ') || query,
-                precision: props.housenumber ? 'address' : 'street'
-              };
-            }
-          }
-        } catch (e) { console.warn('Photon no disponible para', query, e); }
-        if (i < candidates.length - 1) await sleep(350);
-      }
-      return null;
-    }
-
-    async function geocodeAllBelenes() {
-      if (geocodingInProgress) return;
-      geocodingInProgress = true;
-      const cache = (() => {
-        try { return JSON.parse(localStorage.getItem(GEO_CACHE_KEY) || '{}'); }
-        catch (_) { return {}; }
-      })();
-      let resolved = 0;
-      let failed = 0;
-      const pending = BELENES_DATA.filter(b => {
-        const key = `${b.id}|${b.address}`;
-        const cached = cache[key];
-        if (cached && Number.isFinite(cached.lat) && Number.isFinite(cached.lng)) {
-          b.lat = cached.lat;
-          b.lng = cached.lng;
-          b.geocodeStatus = cached.precision === 'street' ? 'approximate' : 'ok';
-          resolved++;
-          return false;
-        }
-        // No mostrar los puntos GPS antiguos: son los que provocaban el desplazamiento.
-        b.lat = null;
-        b.lng = null;
-        b.geocodeStatus = 'pending';
-        return true;
-      });
-      renderMarkers();
-      if (pending.length) showToast(`Localizando direcciones: ${resolved}/${BELENES_DATA.length}`, 'fa-location-crosshairs');
-
-      for (let i = 0; i < pending.length; i++) {
-        const belen = pending[i];
-        const key = `${belen.id}|${belen.address}`;
-        try {
-          // Nominatim requiere limitar las consultas; una por segundo como máximo.
-          if (i > 0) await sleep(1100);
-          const point = await geocodeAddress(belen);
-          if (point) {
-            belen.lat = point.lat;
-            belen.lng = point.lng;
-            belen.geocodeStatus = point.precision === 'street' ? 'approximate' : 'ok';
-            cache[key] = point;
-            resolved++;
-          } else {
-            belen.geocodeStatus = 'not-found';
-            failed++;
-          }
-        } catch (error) {
-          console.warn(`No se pudo localizar ${belen.name}:`, error);
-          belen.geocodeStatus = 'error';
-          failed++;
-        }
-        // Actualiza el mapa progresivamente sin esperar a terminar las 24 direcciones.
-        renderMarkers();
-        try { localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(cache)); } catch (_) {}
-      }
-      geocodingInProgress = false;
-      renderMarkers();
-      if (failed === 0) {
-        showToast(`Direcciones localizadas: ${resolved} de ${BELENES_DATA.length}`, 'fa-circle-check');
-      } else {
-        showToast(`${resolved} localizadas; ${failed} necesitan revisión`, 'fa-triangle-exclamation');
-      }
-    }
-
     function renderMarkers() {
       if (!markersLayer) return;
       markersLayer.clearLayers();
@@ -1218,9 +1034,9 @@
 
         const isVisited = state.visitedIds.includes(belen.id);
         const isVoted = state.userVoteId === belen.id;
-        const totalVotes = (belen.baseVotes || 0) + (isVoted ? 1 : 0);
+        const totalVotes = getVotesForBelen(belen);
         const status = checkOpenStatus(belen);
-        const mapsUrl = getAddressMapsUrl(belen);
+        const mapsUrl = getCoordinatesMapsUrl(belen);
 
         const bgColor = isVisited ? '#059669' : '#881337';
         const ringStyle = isVoted ? 'box-shadow: 0 0 0 3px #facc15, 0 4px 10px rgba(0,0,0,0.35);' : '';
@@ -1237,7 +1053,8 @@
         if (adjustMode) {
           marker.on('dragend', () => {
             const p = marker.getLatLng();
-            belen.lat = +p.lat.toFixed(6); belen.lng = +p.lng.toFixed(6);
+            belen.lat = +p.lat.toFixed(6);
+            belen.lng = +p.lng.toFixed(6);
             saveCoordOverride(belen.id, belen.lat, belen.lng);
             showToast(`#${belen.id} movido y guardado`, 'fa-location-dot');
           });
@@ -1258,7 +1075,6 @@
                 <span class="text-[10px] font-bold ${isVisited ? 'text-emerald-700' : 'text-burgundy-800'}">${isVisited ? '✓ Visitado' : 'Pendiente'}</span>
               </div>
               <p class="text-[11px] text-slate-600 leading-snug"><i class="fa-solid fa-location-dot text-burgundy-700 mr-1"></i>${belen.address}</p>
-              ${belen.geocodeStatus === 'approximate' ? '<p class="text-[10px] font-semibold text-amber-700">Ubicación aproximada: punto de la calle, pendiente de comprobar el portal.</p>' : ''}
               <p class="text-[11px] text-slate-600 leading-snug"><i class="fa-regular fa-clock text-gold-600 mr-1"></i>${belen.schedule}</p>
               ${belen.phone ? `<a href="tel:${belen.phone}" class="block text-center py-1 px-2 rounded-lg bg-amber-100 text-amber-950 text-[11px] font-bold"><i class="fa-solid fa-phone mr-1"></i>Cita: ${belen.phone}</a>` : ''}
               <div class="grid grid-cols-2 gap-1.5 pt-1">
@@ -1281,14 +1097,14 @@
       });
     }
 
-
-    // ---- Ajuste manual de ubicaciones (modo arrastrar) ----
+    // ---- Ajuste manual de ubicaciones (#ajuste) ----
     let adjustMode = false;
     function readOverrides() {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.COORDS) || '{}'); } catch (_) { return {}; }
     }
     function saveCoordOverride(id, lat, lng) {
-      const o = readOverrides(); o[id] = { lat, lng };
+      const o = readOverrides();
+      o[id] = { lat, lng };
       try { localStorage.setItem(STORAGE_KEYS.COORDS, JSON.stringify(o)); } catch (_) {}
     }
     function applyCoordOverrides() {
@@ -1318,7 +1134,8 @@
     }
     function adjustPlace(latlng) {
       const b = BELENES_DATA[adjustIndex];
-      b.lat = +latlng.lat.toFixed(6); b.lng = +latlng.lng.toFixed(6);
+      b.lat = +latlng.lat.toFixed(6);
+      b.lng = +latlng.lng.toFixed(6);
       saveCoordOverride(b.id, b.lat, b.lng);
       renderMarkers();
       showToast(`#${b.id} colocado`, 'fa-location-dot');
@@ -1329,8 +1146,9 @@
       BELENES_DATA.forEach(b => out[b.id] = [b.lat, b.lng]);
       const txt = JSON.stringify(out);
       (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
-        () => showToast('Coordenadas copiadas: pégamelas en el chat', 'fa-copy'),
-        () => prompt('Copia estas coordenadas:', txt));
+        () => showToast('Coordenadas copiadas', 'fa-copy'),
+        () => prompt('Copia estas coordenadas:', txt)
+      );
     }
     function resetCoords() {
       try { localStorage.removeItem(STORAGE_KEYS.COORDS); } catch (_) {}
@@ -1340,7 +1158,8 @@
     }
     function addAdjustUI() {
       const el = document.getElementById('map');
-      const wrap = el.parentElement; wrap.style.position = 'relative';
+      const wrap = el.parentElement;
+      wrap.style.position = 'relative';
       wrap.insertAdjacentHTML('beforeend', `
         <button id="adjust-btn" onclick="toggleAdjustMode()" title="Colocar belenes"
           style="position:absolute;left:10px;bottom:28px;z-index:500;width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid #d6d3c9;box-shadow:0 2px 8px rgba(0,0,0,.25)">
@@ -1450,11 +1269,11 @@
       container.innerHTML = filtered.map(belen => {
         const isVisited = state.visitedIds.includes(belen.id);
         const isVoted = state.userVoteId === belen.id;
-        const totalVotes = (belen.baseVotes || 0) + (isVoted ? 1 : 0);
+        const totalVotes = getVotesForBelen(belen);
         const status = checkOpenStatus(belen);
         const userPhotos = state.photosByBelen[belen.id] || [];
         const challengeDone = userPhotos.length > 0;
-        const mapsUrl = getAddressMapsUrl(belen);
+        const mapsUrl = getCoordinatesMapsUrl(belen);
 
         return `
           <article class="bg-white border ${isVisited ? 'border-emerald-200 bg-emerald-50/20' : 'border-cream-200'} rounded-2xl p-4 shadow-xs transition hover:shadow-md">
@@ -1546,7 +1365,7 @@
     }
 
     // =========================================================================
-    // 6. INTERACCIONES PRINCIPALES (VISITAR, VOTAR, NAVEGACIÓN, FOTOS)
+    // 6. INTERACCIONES PRINCIPALES
     // =========================================================================
     function toggleVisited(id) {
       const idx = state.visitedIds.indexOf(id);
@@ -1555,7 +1374,7 @@
         showToast("Marcado como pendiente", "fa-rotate-left");
       } else {
         state.visitedIds.push(id);
-        showToast("¡Belén visitado guardado!", "fa-circle-check");
+        showToast("¡Belén visitado guardado en tu ruta!", "fa-circle-check");
       }
       saveVisited();
       refreshAll();
@@ -1572,6 +1391,7 @@
       }
       saveVote();
       refreshAll();
+      pushSharedVote(state.userVoteId);
     }
 
     function switchView(view) {
@@ -1645,7 +1465,7 @@
     }
 
     // =========================================================================
-    // 7. MODAL DE FICHA DETALLADA, RETO DEL DETALLE Y ENVÍO/MODERACIÓN DE FOTOS
+    // 7. MODAL DE FICHA DETALLADA, RETO Y FOTOS
     // =========================================================================
     function openDetailModal(id) {
       state.activeModalId = id;
@@ -1654,22 +1474,21 @@
 
       const isVisited = state.visitedIds.includes(belen.id);
       const isVoted = state.userVoteId === belen.id;
-      const totalVotes = (belen.baseVotes || 0) + (isVoted ? 1 : 0);
+      const totalVotes = getVotesForBelen(belen);
       const status = checkOpenStatus(belen);
       const photos = state.photosByBelen[belen.id] || [];
       const challengeDone = photos.length > 0;
-      const mapsUrl = getAddressMapsUrl(belen);
+      const mapsUrl = getCoordinatesMapsUrl(belen);
 
       document.getElementById('modal-category-badge').textContent =
         `${belen.category}${belen.subcategory ? ' · ' + belen.subcategory : ''} · #${belen.id}`;
       document.getElementById('modal-title').textContent = belen.name;
 
       document.getElementById('modal-body').innerHTML = `
-        <!-- Información principal -->
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${status.badgeClass}">${status.label}</span>
-            <span class="text-xs font-bold text-rose-700">❤️ ${totalVotes} votos</span>
+            <span class="text-xs font-bold text-rose-700">❤️ ${totalVotes} ${totalVotes === 1 ? 'voto' : 'votos'}</span>
           </div>
           <p class="text-xs text-slate-700 flex items-start gap-2 pt-1">
             <i class="fa-solid fa-location-dot text-burgundy-700 mt-0.5"></i>
@@ -1691,7 +1510,6 @@
           ` : ''}
         </div>
 
-        <!-- Reto del Detalle -->
         <div class="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-3.5 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
@@ -1709,7 +1527,6 @@
           </p>
         </div>
 
-        <!-- Botones rápidos -->
         <div class="grid grid-cols-3 gap-2">
           <button onclick="toggleVisited(${belen.id})" class="py-2.5 px-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1 transition ${
             isVisited ? 'bg-emerald-600 text-white' : 'bg-white border border-cream-200 text-night-900 hover:bg-emerald-50'
@@ -1731,7 +1548,6 @@
           </a>
         </div>
 
-        <!-- Galería local + Propuesta para moderación -->
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -1767,7 +1583,6 @@
             `).join('')}
           </div>
 
-          <!-- Preparar envío para moderación (WhatsApp / Copiar) -->
           <div class="pt-2 border-t border-cream-200 space-y-2">
             <label class="block text-[11px] font-semibold text-night-800">Comentario / nota para moderación (opcional):</label>
             <input id="mod-note-${belen.id}" type="text" placeholder="Ej: Encontré el detalle y pedí permiso para la foto..." class="w-full px-3 py-1.5 rounded-xl border border-cream-200 text-xs bg-cream-50 focus:outline-none focus:border-burgundy-700" />
@@ -1906,24 +1721,32 @@
     // 8. MODAL TOP RANKING FAVORITOS Y MODAL ADMIN JSON
     // =========================================================================
     function openRankingModal() {
+      const subtitle = document.getElementById('ranking-subtitle');
+      if (subtitle) {
+        subtitle.textContent = state.isSharedVotesActive
+          ? 'Votación popular en vivo · 1 voto por dispositivo'
+          : 'Tu voto favorito · 1 voto por dispositivo';
+      }
+
       const ranked = BELENES_DATA
         .map(b => ({
           ...b,
-          totalVotes: (b.baseVotes || 0) + (state.userVoteId === b.id ? 1 : 0),
+          totalVotes: getVotesForBelen(b),
           isUserVote: state.userVoteId === b.id
         }))
-        .sort((a, b) => b.totalVotes - a.totalVotes);
+        .sort((a, b) => b.totalVotes - a.totalVotes || a.id - b.id);
 
-      const maxVotes = ranked[0]?.totalVotes || 1;
+      const maxVotes = Math.max(1, ranked[0]?.totalVotes || 1);
       const body = document.getElementById('ranking-body');
 
       body.innerHTML = ranked.map((item, idx) => {
-        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+        const hasVotes = item.totalVotes > 0;
+        const medal = idx === 0 && hasVotes ? '🥇' : idx === 1 && hasVotes ? '🥈' : idx === 2 && hasVotes ? '🥉' : `#${idx + 1}`;
         const widthPct = Math.round((item.totalVotes / maxVotes) * 100);
 
         return `
           <div class="bg-white border ${item.isUserVote ? 'border-rose-300 bg-rose-50/40' : 'border-cream-200'} rounded-2xl p-3 flex items-center gap-3">
-            <div class="w-8 text-center font-bold text-sm shrink-0 ${idx < 3 ? 'text-lg' : 'text-slate-500'}">
+            <div class="w-8 text-center font-bold text-sm shrink-0 ${idx < 3 && hasVotes ? 'text-lg' : 'text-slate-500'}">
               ${medal}
             </div>
             <div class="flex-1 min-w-0">
@@ -2084,6 +1907,7 @@
       refreshAll();
       if (location.hash === '#ajuste') addAdjustUI();
       applyCoordOverrides();
+      syncSharedVotes();
     });
   </script>
 </body>
