@@ -837,10 +837,26 @@
       if (!hasSupabaseConfig()) return;
       const hoy = new Date().toISOString().slice(0, 10);
       const sessionKey = `sf_belenes_visita_${hoy}`;
+      const elTotal = document.getElementById('visitas-totales');
+      const elHoy = document.getElementById('visitas-hoy');
+
+      // Cuenta filas en Supabase (usa Content-Range; si el navegador no lo expone, cuenta las filas devueltas)
+      async function contar(filtro = '') {
+        const url = `${SUPABASE_URL}/rest/v1/visitas_belenes?select=fecha${filtro}`;
+        const r = await fetch(url, { headers: supabaseHeaders({ 'Prefer': 'count=exact', 'Range-Unit': 'items', 'Range': '0-0' }) });
+        if (!r.ok && r.status !== 206) throw new Error(`HTTP ${r.status}: ${await r.text()}`);
+        const m = (r.headers.get('content-range') || '').match(/\/(\d+)$/);
+        if (m) return parseInt(m[1], 10);
+        const r2 = await fetch(url, { headers: supabaseHeaders() });
+        if (!r2.ok) throw new Error(`HTTP ${r2.status}: ${await r2.text()}`);
+        const filas = await r2.json();
+        return Array.isArray(filas) ? filas.length : 0;
+      }
 
       try {
+        // 1) Registrar la visita de este dispositivo (una por día)
         if (!sessionStorage.getItem(sessionKey)) {
-          await fetch(`${SUPABASE_URL}/rest/v1/visitas_belenes?on_conflict=device_id,fecha`, {
+          const ins = await fetch(`${SUPABASE_URL}/rest/v1/visitas_belenes?on_conflict=device_id,fecha`, {
             method: 'POST',
             headers: supabaseHeaders({
               'Content-Type': 'application/json',
@@ -848,27 +864,18 @@
             }),
             body: JSON.stringify({ device_id: state.deviceId, fecha: hoy })
           });
-          sessionStorage.setItem(sessionKey, '1');
+          if (ins.ok) {
+            sessionStorage.setItem(sessionKey, '1');
+          } else {
+            console.warn('Contador de visitas: no se pudo registrar la visita', ins.status, await ins.text());
+          }
         }
-
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/visitas_belenes?select=fecha`, {
-          headers: supabaseHeaders()
-        });
-
-        if (res.ok) {
-          const filas = await res.json();
-          const total = Array.isArray(filas) ? filas.length : 0;
-          const deHoy = Array.isArray(filas)
-            ? filas.filter(f => f.fecha === hoy).length
-            : 0;
-
-          const elTotal = document.getElementById('visitas-totales');
-          const elHoy = document.getElementById('visitas-hoy');
-          if (elTotal) elTotal.textContent = total;
-          if (elHoy) elHoy.textContent = deHoy;
-        }
+        // 2) Leer los totales
+        const [total, deHoy] = await Promise.all([contar(), contar(`&fecha=eq.${hoy}`)]);
+        if (elTotal) elTotal.textContent = total;
+        if (elHoy) elHoy.textContent = deHoy;
       } catch (e) {
-        console.warn("No se pudo actualizar el contador de visitas:", e);
+        console.warn('Contador de visitas: no se pudo leer el total', e);
       }
     }
 
