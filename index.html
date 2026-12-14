@@ -125,7 +125,7 @@
             <h1 class="font-serif text-lg sm:text-xl font-bold leading-tight tracking-tight text-cream-50">
               Ruta Belenes <span class="text-gold-400">San Fernando</span>
             </h1>
-            <p class="text-[11px] text-cream-200/80 font-medium">Guía interactiva · Navidad 2026</p>
+            <p class="text-[11px] text-cream-200/80 font-medium">Guía interactiva · Navidad 2026 · por barrerajuan</p>
           </div>
         </div>
 
@@ -236,12 +236,21 @@
   </main>
 
   <!-- PIE DE PÁGINA -->
-  <footer class="bg-night-950 text-cream-200/70 text-center py-4 px-4 mt-auto border-t border-white/10">
+  <footer class="bg-night-950 text-cream-200/75 text-center py-5 px-4 mt-auto border-t border-white/10">
     <div class="max-w-xl mx-auto space-y-2">
-      <p class="text-[11px] leading-relaxed">
+      <p class="text-xs font-semibold text-gold-400">
+        Creado con cariño para La Isla por <span class="text-cream-50">barrerajuan</span>
+      </p>
+      <p class="text-[11px]">
+        Sugerencias, cambios de horarios o avisos:
+        <a href="mailto:rutabelenes.barrerajuan@gmail.com" class="text-gold-300 underline hover:text-gold-400">
+          rutabelenes.barrerajuan@gmail.com
+        </a>
+      </p>
+      <p class="text-[11px] leading-relaxed text-cream-200/65">
         Guía ciudadana independiente de la Ruta de Belenes de San Fernando 2026. No oficial. Cartografía: © Esri / OpenStreetMap contributors. Recuerda pedir siempre permiso antes de fotografiar.
       </p>
-      <div class="flex items-center justify-center gap-3 text-[11px]">
+      <div class="flex items-center justify-center gap-3 text-[11px] pt-1">
         <button onclick="openAdminModal()" class="text-gold-400 hover:underline font-medium">
           <i class="fa-solid fa-sliders mr-1"></i>Gestionar datos / JSON
         </button>
@@ -297,7 +306,7 @@
         <div class="flex items-center gap-2.5">
           <i class="fa-solid fa-sliders text-gold-400 text-lg"></i>
           <div>
-            <h2 class="font-serif text-lg font-bold">Catálogo y Moderación (Juan Antonio & Fali)</h2>
+            <h2 class="font-serif text-lg font-bold">Catálogo y Moderación (barrerajuan)</h2>
             <p class="text-[11px] text-cream-200/80">Exporta/importa JSON o prepara actualizaciones para GitHub Pages</p>
           </div>
         </div>
@@ -319,17 +328,11 @@
 
   <script>
     // =========================================================================
-    // 0. CONFIGURACIÓN OPCIONAL DE VOTOS COMPARTIDOS (SUPABASE)
+    // 0. CONFIGURACIÓN DE SUPABASE (VOTOS COMPARTIDOS + FOTOS MODERADAS)
     // =========================================================================
-    // Para que los votos se sumen entre todos los visitantes en GitHub Pages:
-    // 1. Crea un proyecto gratis en https://supabase.com
-    // 2. Crea la tabla "votos_belenes" con columnas:
-    //      device_id (text, primary key)
-    //      belen_id  (int4, not null)
-    // 3. Activa RLS y añade políticas públicas de SELECT, INSERT y UPDATE.
-    // 4. Pega aquí tu URL y tu clave pública anon:
-    const SUPABASE_URL = "";
-    const SUPABASE_ANON_KEY = "";
+    const SUPABASE_URL = "https://jglzucqypplnfgtubagz.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_9lmaRRw35mPf8EZi8ffd5Q_5UFugNeP";
+    const STORAGE_BUCKET = "fotos-belenes";
 
     // =========================================================================
     // 1. DATOS DE LOS 24 BELENES DE SAN FERNANDO 2026 (COORDENADAS VERIFICADAS)
@@ -695,7 +698,7 @@
     let BELENES_DATA = INITIAL_BELENES.map(b => ({ ...b }));
 
     // =========================================================================
-    // 2. ESTADO INDIVIDUAL POR USUARIO Y SISTEMA DE VOTOS
+    // 2. ESTADO INDIVIDUAL POR USUARIO, VOTOS COMPARTIDOS Y FOTOS MODERADAS
     // =========================================================================
     const STORAGE_KEYS = {
       VISITED: 'sf_belenes_2026_visited_v4',
@@ -710,15 +713,16 @@
       visitedIds: [],
       userVoteId: null,
       deviceId: '',
-      sharedVotesCount: {}, // { [belenId]: totalVotosReales }
+      sharedVotesCount: {},
       isSharedVotesActive: false,
-      photosByBelen: {},
+      approvedPhotosByBelen: {},
+      localDraftPhotosByBelen: {},
       activeView: 'map',
       activeFilter: 'all',
       searchQuery: '',
       selectedDay: 'auto',
       activeModalId: null,
-      lastSubmissionSummary: ''
+      isUploadingPhoto: false
     };
 
     let map = null;
@@ -752,7 +756,6 @@
           }
         }
 
-        // Cada usuario empieza en 0/24 y guarda solo lo suyo
         const savedVisited = localStorage.getItem(STORAGE_KEYS.VISITED);
         state.visitedIds = savedVisited ? JSON.parse(savedVisited) : [];
 
@@ -763,7 +766,7 @@
 
         const savedPhotos = localStorage.getItem(STORAGE_KEYS.PHOTOS);
         if (savedPhotos) {
-          state.photosByBelen = JSON.parse(savedPhotos);
+          state.localDraftPhotosByBelen = JSON.parse(savedPhotos);
         }
       } catch (e) {
         console.warn("Error leyendo localStorage:", e);
@@ -791,26 +794,34 @@
       }
     }
 
-    function savePhotos() {
+    function saveLocalDraftPhotos() {
       try {
-        localStorage.setItem(STORAGE_KEYS.PHOTOS, JSON.stringify(state.photosByBelen));
+        localStorage.setItem(STORAGE_KEYS.PHOTOS, JSON.stringify(state.localDraftPhotosByBelen));
       } catch (e) {
-        showToast("Memoria llena en navegador: usa fotos más ligeras", "fa-triangle-exclamation");
+        console.warn("Memoria local llena para borradores:", e);
       }
     }
 
-    // Sincronización de votos compartidos con Supabase (si está configurado)
+    function hasSupabaseConfig() {
+      return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+    }
+
+    function supabaseHeaders(extra = {}) {
+      return {
+        'apikey': SUPABASE_ANON_KEY,
+        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+        ...extra
+      };
+    }
+
     async function syncSharedVotes() {
-      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+      if (!hasSupabaseConfig()) {
         state.isSharedVotesActive = false;
         return;
       }
       try {
         const res = await fetch(`${SUPABASE_URL}/rest/v1/votos_belenes?select=device_id,belen_id`, {
-          headers: {
-            'apikey': SUPABASE_ANON_KEY,
-            'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
-          }
+          headers: supabaseHeaders()
         });
         if (!res.ok) return;
         const rows = await res.json();
@@ -835,25 +846,20 @@
     }
 
     async function pushSharedVote(belenId) {
-      if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return;
+      if (!hasSupabaseConfig()) return;
       try {
         if (belenId === null) {
           await fetch(`${SUPABASE_URL}/rest/v1/votos_belenes?device_id=eq.${encodeURIComponent(state.deviceId)}`, {
             method: 'DELETE',
-            headers: {
-              'apikey': SUPABASE_ANON_KEY,
-              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
-            }
+            headers: supabaseHeaders()
           });
         } else {
           await fetch(`${SUPABASE_URL}/rest/v1/votos_belenes?on_conflict=device_id`, {
             method: 'POST',
-            headers: {
-              'apikey': SUPABASE_ANON_KEY,
-              'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+            headers: supabaseHeaders({
               'Content-Type': 'application/json',
               'Prefer': 'resolution=merge-duplicates'
-            },
+            }),
             body: JSON.stringify({ device_id: state.deviceId, belen_id: belenId })
           });
         }
@@ -863,11 +869,86 @@
       }
     }
 
+    async function syncApprovedPhotos() {
+      if (!hasSupabaseConfig()) return;
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/fotos_belenes?aprobada=eq.true&select=id,belen_id,image_url,comentario,created_at&order=created_at.desc`,
+          { headers: supabaseHeaders() }
+        );
+        if (!res.ok) return;
+        const rows = await res.json();
+        const grouped = {};
+        rows.forEach(row => {
+          if (!grouped[row.belen_id]) grouped[row.belen_id] = [];
+          grouped[row.belen_id].push(row);
+        });
+        state.approvedPhotosByBelen = grouped;
+        refreshAll();
+      } catch (e) {
+        console.warn("No se pudieron cargar las fotos aprobadas:", e);
+      }
+    }
+
+    async function submitPhotoForModeration(belenId, blob, comentario) {
+      if (!hasSupabaseConfig()) {
+        showToast("Configura Supabase para enviar fotos a moderación", "fa-triangle-exclamation");
+        return false;
+      }
+
+      const filePath = `belen-${belenId}/${Date.now()}-${state.deviceId.slice(-6)}.jpg`;
+
+      const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${filePath}`, {
+        method: 'POST',
+        headers: supabaseHeaders({
+          'Content-Type': 'image/jpeg',
+          'x-upsert': 'false'
+        }),
+        body: blob
+      });
+
+      if (!uploadRes.ok) {
+        const errText = await uploadRes.text();
+        throw new Error(`Error al subir imagen al bucket: ${errText}`);
+      }
+
+      const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${filePath}`;
+
+      const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/fotos_belenes`, {
+        method: 'POST',
+        headers: supabaseHeaders({
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal'
+        }),
+        body: JSON.stringify({
+          belen_id: belenId,
+          image_url: publicUrl,
+          comentario: comentario || '',
+          aprobada: false
+        })
+      });
+
+      if (!insertRes.ok) {
+        const errText = await insertRes.text();
+        throw new Error(`Error al registrar foto pendiente: ${errText}`);
+      }
+
+      return true;
+    }
+
     function getVotesForBelen(belen) {
       if (state.isSharedVotesActive) {
         return state.sharedVotesCount[belen.id] || 0;
       }
       return state.userVoteId === belen.id ? 1 : 0;
+    }
+
+    function getApprovedPhotosForBelen(belenId) {
+      return state.approvedPhotosByBelen[belenId] || [];
+    }
+
+    function getDraftPhotosForBelen(belenId) {
+      return state.localDraftPhotosByBelen[belenId] || [];
     }
 
     // =========================================================================
@@ -1271,8 +1352,9 @@
         const isVoted = state.userVoteId === belen.id;
         const totalVotes = getVotesForBelen(belen);
         const status = checkOpenStatus(belen);
-        const userPhotos = state.photosByBelen[belen.id] || [];
-        const challengeDone = userPhotos.length > 0;
+        const approvedPhotos = getApprovedPhotosForBelen(belen.id);
+        const draftPhotos = getDraftPhotosForBelen(belen.id);
+        const totalPhotoCount = approvedPhotos.length + draftPhotos.length;
         const mapsUrl = getCoordinatesMapsUrl(belen);
 
         return `
@@ -1288,9 +1370,9 @@
                 <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${status.badgeClass}">
                   ${status.label}
                 </span>
-                ${challengeDone ? `
+                ${approvedPhotos.length > 0 ? `
                   <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    <i class="fa-solid fa-camera-retro mr-1"></i>Reto completado
+                    <i class="fa-solid fa-images mr-1"></i>Galería (${approvedPhotos.length})
                   </span>
                 ` : ''}
               </div>
@@ -1356,7 +1438,7 @@
 
               <button onclick="openDetailModal(${belen.id})" class="py-2 px-3 rounded-xl bg-burgundy-50 hover:bg-burgundy-100 text-burgundy-800 border border-burgundy-200 text-xs font-semibold flex items-center gap-1.5 transition">
                 <i class="fa-solid fa-camera"></i>
-                <span>${userPhotos.length > 0 ? `Fotos (${userPhotos.length})` : 'Reto / Fotos'}</span>
+                <span>${totalPhotoCount > 0 ? `Fotos (${totalPhotoCount})` : 'Reto / Fotos'}</span>
               </button>
             </div>
           </article>
@@ -1465,7 +1547,7 @@
     }
 
     // =========================================================================
-    // 7. MODAL DE FICHA DETALLADA, RETO Y FOTOS
+    // 7. MODAL DE FICHA DETALLADA, RETO, GALERÍA PÚBLICA Y ENVÍO A MODERACIÓN
     // =========================================================================
     function openDetailModal(id) {
       state.activeModalId = id;
@@ -1476,8 +1558,8 @@
       const isVoted = state.userVoteId === belen.id;
       const totalVotes = getVotesForBelen(belen);
       const status = checkOpenStatus(belen);
-      const photos = state.photosByBelen[belen.id] || [];
-      const challengeDone = photos.length > 0;
+      const approvedPhotos = getApprovedPhotosForBelen(belen.id);
+      const draftPhotos = getDraftPhotosForBelen(belen.id);
       const mapsUrl = getCoordinatesMapsUrl(belen);
 
       document.getElementById('modal-category-badge').textContent =
@@ -1515,15 +1597,15 @@
             <span class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
               <i class="fa-solid fa-magnifying-glass-plus text-amber-700"></i> Reto del Detalle
             </span>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${challengeDone ? 'bg-emerald-600 text-white' : 'bg-amber-200/80 text-amber-950'}">
-              ${challengeDone ? '✓ Reto completado' : 'Pendiente de foto'}
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950">
+              ${approvedPhotos.length} ${approvedPhotos.length === 1 ? 'foto publicada' : 'fotos publicadas'}
             </span>
           </div>
           <p class="text-xs text-amber-950 leading-relaxed">
             ${belen.detailChallenge || 'Busca un detalle especial del montaje y compártelo.'}
           </p>
           <p class="text-[11px] text-amber-900/80">
-            * Recuerda pedir permiso antes de hacer fotos y que esta guía es independiente (no oficial).
+            * Pide siempre permiso antes de fotografiar. Las fotos enviadas pasan por revisión de barrerajuan antes de verse en público.
           </p>
         </div>
 
@@ -1548,60 +1630,63 @@
           </a>
         </div>
 
+        <!-- GALERÍA PÚBLICA DE FOTOS APROBADAS -->
+        <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-serif font-bold text-sm text-night-900">Galería aprobada</h3>
+            <span class="text-[11px] text-slate-500">${approvedPhotos.length} visibles</span>
+          </div>
+          ${approvedPhotos.length === 0 ? `
+            <p class="text-xs text-slate-500 bg-cream-50 border border-cream-200 rounded-xl p-3 text-center">
+              Aún no hay fotos aprobadas para este belén. ¡Sube la primera y se publicará tras revisarla!
+            </p>
+          ` : `
+            <div class="grid grid-cols-2 gap-2.5">
+              ${approvedPhotos.map(photo => `
+                <figure class="rounded-xl overflow-hidden border border-cream-200 bg-cream-50">
+                  <img src="${photo.image_url}" alt="Foto aprobada de ${belen.name}" class="w-full aspect-4/3 object-cover" loading="lazy" />
+                  ${photo.comentario ? `<figcaption class="p-2 text-[11px] text-slate-700 leading-snug">${photo.comentario}</figcaption>` : ''}
+                </figure>
+              `).join('')}
+            </div>
+          `}
+        </div>
+
+        <!-- ENVÍO DE FOTO A MODERACIÓN -->
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="font-serif font-bold text-sm text-night-900">Tus fotos y envío a revisión</h3>
-              <p class="text-[11px] text-slate-500">Se guardan en tu móvil y puedes preparar el envío para revisar antes de publicar</p>
+              <h3 class="font-serif font-bold text-sm text-night-900">Subir foto a revisión</h3>
+              <p class="text-[11px] text-slate-500">Queda oculta hasta que se apruebe (filtro anti-spam y contexto)</p>
             </div>
-            <label class="cursor-pointer bg-burgundy-800 hover:bg-burgundy-700 active:scale-95 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition shadow-xs shrink-0">
-              <i class="fa-solid fa-camera"></i>
-              <span>Añadir foto</span>
+            <label class="cursor-pointer ${state.isUploadingPhoto ? 'bg-slate-400 pointer-events-none' : 'bg-burgundy-800 hover:bg-burgundy-700 active:scale-95'} text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition shadow-xs shrink-0">
+              <i class="fa-solid ${state.isUploadingPhoto ? 'fa-spinner fa-spin' : 'fa-camera'}"></i>
+              <span>${state.isUploadingPhoto ? 'Subiendo...' : 'Elegir foto'}</span>
               <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, ${belen.id})" />
             </label>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5">
-            ${photos.length === 0 ? `
-              <div class="col-span-2 border-2 border-dashed border-gold-500/50 bg-cream-50 rounded-2xl p-4 text-center space-y-1">
-                <div class="w-9 h-9 rounded-full bg-gold-500/15 text-gold-600 flex items-center justify-center mx-auto">
-                  <i class="fa-regular fa-image text-base"></i>
-                </div>
-                <p class="text-xs font-semibold text-night-800">Sin fotos guardadas aún</p>
-                <p class="text-[11px] text-slate-500">Sube una foto del belén o del reto del detalle para guardar tu borrador.</p>
-              </div>
-            ` : photos.map((src, idx) => `
-              <div class="relative group rounded-xl overflow-hidden border border-cream-200 aspect-4/3 bg-slate-100">
-                <img src="${src}" alt="Foto ${idx + 1} de ${belen.name}" class="w-full h-full object-cover" />
-                <span class="absolute bottom-1.5 left-1.5 bg-night-950/75 text-white text-[10px] px-2 py-0.5 rounded-md font-medium">
-                  ${idx === 0 ? 'Foto del reto' : `Foto #${idx + 1}`}
-                </span>
-                <button onclick="deletePhoto(${belen.id}, ${idx})" title="Eliminar foto" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-rose-600/90 text-white text-[10px] flex items-center justify-center shadow">
-                  <i class="fa-solid fa-trash"></i>
-                </button>
-              </div>
-            `).join('')}
+          <div class="space-y-2">
+            <label class="block text-[11px] font-semibold text-night-800">Comentario o detalle observado (opcional):</label>
+            <input id="mod-note-${belen.id}" type="text" maxlength="180" placeholder="Ej: Detalle del portal y permiso pedido..." class="w-full px-3 py-1.5 rounded-xl border border-cream-200 text-xs bg-cream-50 focus:outline-none focus:border-burgundy-700" />
           </div>
 
-          <div class="pt-2 border-t border-cream-200 space-y-2">
-            <label class="block text-[11px] font-semibold text-night-800">Comentario / nota para moderación (opcional):</label>
-            <input id="mod-note-${belen.id}" type="text" placeholder="Ej: Encontré el detalle y pedí permiso para la foto..." class="w-full px-3 py-1.5 rounded-xl border border-cream-200 text-xs bg-cream-50 focus:outline-none focus:border-burgundy-700" />
-            <div class="flex flex-wrap gap-2">
-              <button onclick="prepareSubmission(${belen.id})" class="flex-1 py-2 px-3 rounded-xl bg-burgundy-50 hover:bg-burgundy-100 text-burgundy-900 border border-burgundy-200 text-xs font-bold transition">
-                <i class="fa-solid fa-paper-plane mr-1"></i> Preparar envío a revisión
-              </button>
-              <a id="wa-share-${belen.id}" href="#" target="_blank" rel="noopener" class="hidden py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold items-center gap-1 transition">
-                <i class="fa-brands fa-whatsapp"></i> WhatsApp
-              </a>
+          ${draftPhotos.length > 0 ? `
+            <div class="pt-2 border-t border-cream-200 space-y-2">
+              <p class="text-[11px] font-semibold text-amber-900">Enviadas desde este dispositivo (pendientes de aprobación):</p>
+              <div class="grid grid-cols-3 gap-2">
+                ${draftPhotos.map((src, idx) => `
+                  <div class="relative rounded-lg overflow-hidden border border-amber-300 aspect-4/3 bg-slate-100">
+                    <img src="${src}" alt="Pendiente ${idx + 1}" class="w-full h-full object-cover opacity-85" />
+                    <span class="absolute bottom-1 left-1 bg-amber-900/85 text-white text-[9px] px-1.5 py-0.5 rounded font-semibold">En revisión</span>
+                    <button onclick="deleteDraftPhoto(${belen.id}, ${idx})" title="Quitar de este móvil" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600/90 text-white text-[9px] flex items-center justify-center">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
             </div>
-            <div id="submission-box-${belen.id}" class="hidden bg-cream-50 border border-cream-200 rounded-xl p-2.5 space-y-1.5">
-              <p class="text-[11px] font-semibold text-night-800">Resumen listo para enviar (adjunta la foto desde tu galería):</p>
-              <pre id="submission-text-${belen.id}" class="text-[11px] text-slate-700 whitespace-pre-wrap font-sans bg-white p-2 rounded-lg border border-cream-200"></pre>
-              <button onclick="copySubmissionText(${belen.id})" class="text-[11px] font-bold text-burgundy-800 hover:underline">
-                <i class="fa-regular fa-copy mr-1"></i> Copiar texto
-              </button>
-            </div>
-          </div>
+          ` : ''}
         </div>
       `;
 
@@ -1613,70 +1698,25 @@
       document.getElementById('detail-modal').classList.add('hidden');
     }
 
-    function prepareSubmission(belenId) {
-      const belen = BELENES_DATA.find(b => b.id === belenId);
-      if (!belen) return;
-      const noteInput = document.getElementById(`mod-note-${belenId}`);
-      const extraNote = noteInput ? noteInput.value.trim() : '';
-      const photoCount = (state.photosByBelen[belenId] || []).length;
-
-      const summary = [
-        `📸 *Propuesta de foto — Ruta Belenes San Fernando 2026*`,
-        `• *Belén:* #${belen.id} ${belen.name} (${belen.address})`,
-        `• *Reto del detalle:* ${belen.detailChallenge || 'Detalle del montaje'}`,
-        `• *Fotos guardadas en mi móvil:* ${photoCount}`,
-        extraNote ? `• *Nota:* ${extraNote}` : `• *Permiso:* Confirmado al fotografiar`,
-        `_(Guía ciudadana independiente — pendiente de revisión antes de publicar)_`
-      ].join('\n');
-
-      state.lastSubmissionSummary = summary;
-      const box = document.getElementById(`submission-box-${belenId}`);
-      const pre = document.getElementById(`submission-text-${belenId}`);
-      const waLink = document.getElementById(`wa-share-${belenId}`);
-
-      if (box && pre) {
-        pre.textContent = summary;
-        box.classList.remove('hidden');
-      }
-      if (waLink) {
-        waLink.href = `https://wa.me/?text=${encodeURIComponent(summary)}`;
-        waLink.classList.remove('hidden');
-        waLink.classList.add('inline-flex');
-      }
-      showToast("Resumen de envío preparado", "fa-paper-plane");
-    }
-
-    function copySubmissionText(belenId) {
-      const pre = document.getElementById(`submission-text-${belenId}`);
-      const text = pre ? pre.textContent : state.lastSubmissionSummary;
-      if (!text) return;
-
-      const tempArea = document.createElement('textarea');
-      tempArea.value = text;
-      tempArea.setAttribute('readonly', '');
-      tempArea.style.position = 'absolute';
-      tempArea.style.left = '-9999px';
-      document.body.appendChild(tempArea);
-      tempArea.select();
-      try {
-        document.execCommand('copy');
-        showToast("Texto copiado al portapapeles", "fa-copy");
-      } catch (e) {
-        showToast("No se pudo copiar automáticamente", "fa-triangle-exclamation");
-      }
-      document.body.removeChild(tempArea);
-    }
-
     function handlePhotoUpload(event, belenId) {
       const file = event.target.files && event.target.files[0];
+      event.target.value = '';
       if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showToast("Solo se permiten archivos de imagen", "fa-triangle-exclamation");
+        return;
+      }
+
+      const noteInput = document.getElementById(`mod-note-${belenId}`);
+      const comentario = noteInput ? noteInput.value.trim() : '';
 
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
           const canvas = document.createElement('canvas');
-          const maxDim = 900;
+          const maxDim = 960;
           let w = img.width;
           let h = img.height;
           if (w > maxDim || h > maxDim) {
@@ -1692,27 +1732,47 @@
           canvas.height = h;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
 
-          if (!state.photosByBelen[belenId]) {
-            state.photosByBelen[belenId] = [];
-          }
-          state.photosByBelen[belenId].push(compressedDataUrl);
-          savePhotos();
-          showToast("Foto añadida · ¡Reto del detalle marcado!", "fa-camera");
-          openDetailModal(belenId);
-          renderListView();
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          canvas.toBlob(async (blob) => {
+            if (!blob) {
+              showToast("No se pudo procesar la imagen", "fa-triangle-exclamation");
+              return;
+            }
+
+            state.isUploadingPhoto = true;
+            openDetailModal(belenId);
+
+            try {
+              const ok = await submitPhotoForModeration(belenId, blob, comentario);
+              if (ok) {
+                if (!state.localDraftPhotosByBelen[belenId]) {
+                  state.localDraftPhotosByBelen[belenId] = [];
+                }
+                state.localDraftPhotosByBelen[belenId].push(compressedDataUrl);
+                saveLocalDraftPhotos();
+                showToast("Foto enviada a revisión. Se mostrará tras aprobarla.", "fa-circle-check");
+              }
+            } catch (err) {
+              console.error(err);
+              showToast("No se pudo subir la foto. Revisa el bucket y políticas.", "fa-triangle-exclamation");
+            } finally {
+              state.isUploadingPhoto = false;
+              openDetailModal(belenId);
+              renderListView();
+            }
+          }, 'image/jpeg', 0.78);
         };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    function deletePhoto(belenId, index) {
-      if (!state.photosByBelen[belenId]) return;
-      state.photosByBelen[belenId].splice(index, 1);
-      savePhotos();
-      showToast("Foto eliminada", "fa-trash");
+    function deleteDraftPhoto(belenId, index) {
+      if (!state.localDraftPhotosByBelen[belenId]) return;
+      state.localDraftPhotosByBelen[belenId].splice(index, 1);
+      saveLocalDraftPhotos();
+      showToast("Borrador local quitado", "fa-trash");
       openDetailModal(belenId);
       renderListView();
     }
@@ -1783,9 +1843,9 @@
 
       body.innerHTML = `
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2">
-          <p class="font-bold text-night-900">Actualización en GitHub Pages</p>
+          <p class="font-bold text-night-900">Moderación de fotos en Supabase</p>
           <p class="text-slate-600 leading-relaxed">
-            Para publicar cambios a todos los visitantes en GitHub Pages, edita o sube el <code class="bg-cream-100 px-1.5 py-0.5 rounded">index.html</code> actualizado en tu repositorio. También puedes exportar o importar aquí el JSON de los belenes para probar cambios locales.
+            Las fotos subidas por visitantes entran en <code class="bg-cream-100 px-1.5 py-0.5 rounded">fotos_belenes</code> con <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = false</code>. En Supabase → <strong>Table Editor → fotos_belenes</strong> puedes marcar <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = true</code> para publicarlas o borrar las que no correspondan.
           </p>
           <div class="flex flex-wrap gap-2 pt-1">
             <button onclick="copyCatalogJson()" class="px-3 py-1.5 rounded-xl bg-night-900 text-white font-semibold hover:bg-night-800 transition">
@@ -1828,26 +1888,20 @@
         document.execCommand('copy');
         showToast("JSON copiado al portapapeles", "fa-copy");
       } catch (e) {
-        showToast("Error al copiar JSON", "fa-triangle-exclamation");
+        showToast("Error al copiar", "fa-triangle-exclamation");
       }
       document.body.removeChild(ta);
     }
 
     function downloadCatalogJson() {
-      try {
-        const blob = new Blob([JSON.stringify(BELENES_DATA, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'belenes-san-fernando-2026.json';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast("Descargado belenes-san-fernando-2026.json", "fa-download");
-      } catch (e) {
-        showToast("No se pudo descargar el archivo", "fa-triangle-exclamation");
-      }
+      const blob = new Blob([JSON.stringify(BELENES_DATA, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'belenes-san-fernando-2026.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Archivo belenes-san-fernando-2026.json descargado", "fa-download");
     }
 
     function applyCatalogJson() {
@@ -1856,24 +1910,26 @@
       try {
         const parsed = JSON.parse(ta.value);
         if (!Array.isArray(parsed) || parsed.length === 0) {
-          showToast("El JSON debe ser un array de belenes", "fa-triangle-exclamation");
+          showToast("El JSON debe ser una lista válida de belenes", "fa-triangle-exclamation");
           return;
         }
         BELENES_DATA = parsed;
         localStorage.setItem(STORAGE_KEYS.CATALOG, JSON.stringify(BELENES_DATA));
         refreshAll();
-        showToast(`Catálogo actualizado (${BELENES_DATA.length} belenes)`, "fa-circle-check");
+        closeAdminModal();
+        showToast("Catálogo actualizado en este navegador", "fa-circle-check");
       } catch (e) {
-        showToast("JSON no válido: revisa la sintaxis", "fa-triangle-exclamation");
+        showToast("Error de sintaxis en el JSON", "fa-triangle-exclamation");
       }
     }
 
     function restoreDefaultCatalog() {
       BELENES_DATA = INITIAL_BELENES.map(b => ({ ...b }));
       localStorage.removeItem(STORAGE_KEYS.CATALOG);
+      localStorage.removeItem(STORAGE_KEYS.COORDS);
       refreshAll();
       openAdminModal();
-      showToast("Catálogo base 2026 restaurado", "fa-rotate-left");
+      showToast("Catálogo original 2026 restaurado", "fa-rotate-left");
     }
 
     // =========================================================================
@@ -1882,13 +1938,20 @@
     let toastTimer = null;
     function showToast(msg, iconClass = "fa-circle-check") {
       const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      document.getElementById('toast-icon').className = `fa-solid ${iconClass} text-gold-400`;
+      const toastMsg = document.getElementById('toast-msg');
+      const toastIcon = document.getElementById('toast-icon');
+
+      toastMsg.textContent = msg;
+      toastIcon.className = `fa-solid ${iconClass} text-gold-400`;
+
       toast.classList.remove('opacity-0', 'translate-y-3');
-      clearTimeout(toastTimer);
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
         toast.classList.add('opacity-0', 'translate-y-3');
-      }, 2300);
+      }, 2600);
     }
 
     function refreshAll() {
@@ -1904,10 +1967,21 @@
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
       initMap();
-      refreshAll();
-      if (location.hash === '#ajuste') addAdjustUI();
       applyCoordOverrides();
+      addAdjustUI();
+      refreshAll();
       syncSharedVotes();
+      syncApprovedPhotos();
+
+      ['detail-modal', 'ranking-modal', 'admin-modal'].forEach(modalId => {
+        const el = document.getElementById(modalId);
+        el.addEventListener('click', (e) => {
+          if (e.target === el) {
+            el.classList.add('hidden');
+            if (modalId === 'detail-modal') state.activeModalId = null;
+          }
+        });
+      });
     });
   </script>
 </body>
