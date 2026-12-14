@@ -1236,3 +1236,802 @@
       o[id] = { lat, lng };
       try { localStorage.setItem(STORAGE_KEYS.COORDS, JSON.stringify(o)); } catch (_) {}
     }
+    function applyCoordOverrides() {
+      const o = readOverrides();
+      BELENES_DATA.forEach(b => { if (o[b.id]) { b.lat = o[b.id].lat; b.lng = o[b.id].lng; } });
+      renderMarkers();
+    }
+    function toggleAdjustMode() {
+      adjustMode = !adjustMode;
+      document.getElementById('adjust-bar').style.display = adjustMode ? 'block' : 'none';
+      document.getElementById('adjust-btn').style.background = adjustMode ? '#d4af37' : '#ffffff';
+      map.closePopup();
+      renderMarkers();
+      if (adjustMode) adjustSelect(adjustIndex); else if (adjustHighlight) { map.removeLayer(adjustHighlight); adjustHighlight = null; }
+    }
+    let adjustIndex = 0, adjustHighlight = null;
+    function adjustSelect(i) {
+      const n = BELENES_DATA.length;
+      adjustIndex = ((i % n) + n) % n;
+      const b = BELENES_DATA[adjustIndex];
+      document.getElementById('adjust-title').textContent = `#${b.id} · ${b.name}`;
+      document.getElementById('adjust-addr').textContent = b.address;
+      document.getElementById('adjust-link').href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(b.address.replace(/,\s*\d+º.*$/, '') + ', San Fernando, Cádiz');
+      if (adjustHighlight) map.removeLayer(adjustHighlight);
+      adjustHighlight = L.circle([b.lat, b.lng], { radius: 40, color: '#facc15', weight: 3, fillOpacity: 0.15 }).addTo(map);
+      map.setView([b.lat, b.lng], Math.max(map.getZoom(), 17), { animate: true });
+    }
+    function adjustPlace(latlng) {
+      const b = BELENES_DATA[adjustIndex];
+      b.lat = +latlng.lat.toFixed(6);
+      b.lng = +latlng.lng.toFixed(6);
+      saveCoordOverride(b.id, b.lat, b.lng);
+      renderMarkers();
+      showToast(`#${b.id} colocado`, 'fa-location-dot');
+      adjustSelect(adjustIndex + 1);
+    }
+    function copyCoords() {
+      const out = {};
+      BELENES_DATA.forEach(b => out[b.id] = [b.lat, b.lng]);
+      const txt = JSON.stringify(out);
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(
+        () => showToast('Coordenadas copiadas', 'fa-copy'),
+        () => prompt('Copia estas coordenadas:', txt)
+      );
+    }
+    function resetCoords() {
+      try { localStorage.removeItem(STORAGE_KEYS.COORDS); } catch (_) {}
+      INITIAL_BELENES.forEach(i => { const b = BELENES_DATA.find(x => x.id === i.id); if (b) { b.lat = i.lat; b.lng = i.lng; } });
+      renderMarkers();
+      showToast('Ubicaciones restauradas', 'fa-rotate-left');
+    }
+    function addAdjustUI() {
+      const el = document.getElementById('map');
+      const wrap = el.parentElement;
+      wrap.style.position = 'relative';
+      wrap.insertAdjacentHTML('beforeend', `
+        <button id="adjust-btn" onclick="toggleAdjustMode()" title="Colocar belenes"
+          style="position:absolute;left:10px;bottom:28px;z-index:500;width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid #d6d3c9;box-shadow:0 2px 8px rgba(0,0,0,.25)">
+          <i class="fa-solid fa-location-crosshairs"></i></button>
+        <div id="adjust-bar" style="display:none;position:absolute;left:8px;right:8px;top:8px;z-index:500;background:#0f172a;color:#fff;border-radius:12px;padding:8px 10px;font-size:11px;box-shadow:0 4px 14px rgba(0,0,0,.4)">
+          <div id="adjust-title" style="font-weight:700;color:#fde047;font-size:12px"></div>
+          <div id="adjust-addr" style="opacity:.85;margin-bottom:4px"></div>
+          <div style="color:#fde047;margin-bottom:6px">Toca en el mapa donde está este belén (o arrastra su número).</div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap">
+            <button onclick="adjustSelect(adjustIndex-1)" style="background:#334155;border-radius:8px;padding:4px 9px">‹ Ant.</button>
+            <button onclick="adjustSelect(adjustIndex+1)" style="background:#334155;border-radius:8px;padding:4px 9px">Sig. ›</button>
+            <a id="adjust-link" target="_blank" rel="noopener" style="background:#fff;color:#0f172a;border-radius:8px;padding:4px 9px;font-weight:700">Ver en Google Maps</a>
+            <button onclick="copyCoords()" style="background:#d4af37;color:#0f172a;border-radius:8px;padding:4px 9px;font-weight:700">Copiar todo</button>
+            <button onclick="resetCoords()" style="background:#fff;color:#0f172a;border-radius:8px;padding:4px 9px">Reiniciar</button>
+          </div>
+        </div>`);
+      L.DomEvent.disableClickPropagation(document.getElementById('adjust-bar'));
+      L.DomEvent.disableClickPropagation(document.getElementById('adjust-btn'));
+      map.on('click', e => { if (adjustMode) adjustPlace(e.latlng); });
+    }
+
+    function recenterMap() {
+      if (!map) return;
+      map.setView([36.4648, -6.1987], 15, { animate: true });
+    }
+
+    // =========================================================================
+    // 5. RENDERIZADO DE UI (PROGRESO, FILTROS, LISTA, MODALES)
+    // =========================================================================
+    function updateProgressUI() {
+      const total = BELENES_DATA.length;
+      const visitedCount = state.visitedIds.length;
+      const pendingCount = Math.max(0, total - visitedCount);
+      const pct = total > 0 ? Math.round((visitedCount / total) * 100) : 0;
+
+      document.getElementById('progress-text').textContent = `${visitedCount} / ${total} visitados (${pct}%)`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+
+      const legVis = document.getElementById('legend-visited');
+      const legPen = document.getElementById('legend-pending');
+      if (legVis) legVis.textContent = visitedCount;
+      if (legPen) legPen.textContent = pendingCount;
+    }
+
+    function renderFilterChips() {
+      const total = BELENES_DATA.length;
+      const visitedCount = state.visitedIds.length;
+      const pendingCount = Math.max(0, total - visitedCount);
+      const openCount = BELENES_DATA.filter(b => checkOpenStatus(b).isOpenToday).length;
+      const entCount = BELENES_DATA.filter(b => b.category === 'Entidades').length;
+      const parCount = BELENES_DATA.filter(b => b.category === 'Particulares').length;
+      const fcCount = BELENES_DATA.filter(b => b.category === 'Fuera de concurso').length;
+
+      const chips = [
+        { id: 'all', label: `Todos (${total})` },
+        { id: 'pending', label: `Pendientes (${pendingCount})` },
+        { id: 'visited', label: `Visitados (${visitedCount})` },
+        { id: 'open', label: `🕒 Abiertos (${openCount})` },
+        { id: 'Entidades', label: `Entidades (${entCount})` },
+        { id: 'Particulares', label: `Particulares (${parCount})` },
+        { id: 'Fuera de concurso', label: `Fuera concurso (${fcCount})` }
+      ];
+
+      const container = document.getElementById('filter-chips');
+      container.innerHTML = chips.map(chip => {
+        const active = state.activeFilter === chip.id;
+        return `
+          <button
+            onclick="setFilter('${chip.id}')"
+            class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition shrink-0 border ${
+              active
+                ? 'bg-burgundy-800 text-white border-burgundy-800 shadow-xs'
+                : 'bg-white text-night-800 border-cream-200 hover:bg-cream-200/60'
+            }"
+          >
+            ${chip.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderListView() {
+      const filtered = getFilteredBelenes();
+      const container = document.getElementById('belenes-list-container');
+      const summary = document.getElementById('list-summary').querySelector('span');
+      const resetBtn = document.getElementById('reset-filters-btn');
+
+      summary.textContent = `Mostrando ${filtered.length} de ${BELENES_DATA.length} belenes`;
+      if (state.activeFilter !== 'all' || state.searchQuery.trim() !== '') {
+        resetBtn.classList.remove('hidden');
+      } else {
+        resetBtn.classList.add('hidden');
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white border border-cream-200 rounded-2xl p-8 text-center space-y-2">
+            <i class="fa-solid fa-star-of-life text-2xl text-gold-500"></i>
+            <p class="font-serif font-bold text-base text-night-900">No hay belenes con este filtro</p>
+            <p class="text-xs text-slate-500">Prueba a cambiar el día de visita o limpiar la búsqueda.</p>
+            <button onclick="resetFilters()" class="mt-2 px-4 py-2 bg-burgundy-800 text-white rounded-xl text-xs font-semibold">Ver todos los belenes</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(belen => {
+        const isVisited = state.visitedIds.includes(belen.id);
+        const isVoted = state.userVoteId === belen.id;
+        const totalVotes = getVotesForBelen(belen);
+        const status = checkOpenStatus(belen);
+        const approvedPhotos = getApprovedPhotosForBelen(belen.id);
+        const draftPhotos = getDraftPhotosForBelen(belen.id);
+        const totalPhotoCount = approvedPhotos.length + draftPhotos.length;
+        const mapsUrl = getCoordinatesMapsUrl(belen);
+
+        return `
+          <article class="bg-white border ${isVisited ? 'border-emerald-200 bg-emerald-50/20' : 'border-cream-200'} rounded-2xl p-4 shadow-xs transition hover:shadow-md">
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="w-6 h-6 rounded-full ${isVisited ? 'bg-emerald-600' : 'bg-burgundy-800'} text-white text-[11px] font-bold flex items-center justify-center shrink-0">
+                  ${belen.id}
+                </span>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-cream-100 text-burgundy-800 border border-cream-200">
+                  ${belen.category}${belen.subcategory ? ' · ' + belen.subcategory : ''}
+                </span>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${status.badgeClass}">
+                  ${status.label}
+                </span>
+                ${approvedPhotos.length > 0 ? `
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
+                    <i class="fa-solid fa-images mr-1"></i>Galería (${approvedPhotos.length})
+                  </span>
+                ` : ''}
+              </div>
+
+              <button onclick="toggleVote(${belen.id})" class="px-2.5 py-1 rounded-full text-xs font-bold flex items-center gap-1 border transition shrink-0 ${isVoted ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'}">
+                <span>❤️</span>
+                <span>${totalVotes}</span>
+              </button>
+            </div>
+
+            <h3 onclick="openDetailModal(${belen.id})" class="font-serif font-bold text-base sm:text-lg text-night-900 leading-snug cursor-pointer hover:text-burgundy-800">
+              ${belen.name}
+            </h3>
+
+            <div class="mt-2 space-y-1 text-xs text-slate-600">
+              <p class="flex items-start gap-2">
+                <i class="fa-solid fa-location-dot text-burgundy-700 mt-0.5 w-3.5 text-center shrink-0"></i>
+                <span>${belen.address}</span>
+              </p>
+              <p class="flex items-start gap-2">
+                <i class="fa-regular fa-clock text-gold-600 mt-0.5 w-3.5 text-center shrink-0"></i>
+                <span>${belen.schedule}</span>
+              </p>
+              ${belen.note ? `
+                <p class="flex items-start gap-2 text-burgundy-800 font-medium">
+                  <i class="fa-solid fa-sparkles text-gold-600 mt-0.5 w-3.5 text-center shrink-0"></i>
+                  <span>${belen.note}</span>
+                </p>
+              ` : ''}
+              ${belen.detailChallenge ? `
+                <p class="flex items-start gap-2 text-amber-950 bg-amber-50/90 border border-amber-200/80 rounded-xl px-2.5 py-1.5 mt-1.5">
+                  <i class="fa-solid fa-magnifying-glass-plus text-amber-700 mt-0.5 w-3.5 text-center shrink-0"></i>
+                  <span><strong>Reto del detalle:</strong> ${belen.detailChallenge}</span>
+                </p>
+              ` : ''}
+            </div>
+
+            ${belen.phone ? `
+              <div class="mt-2.5">
+                <a href="tel:${belen.phone}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold hover:bg-amber-100 transition">
+                  <i class="fa-solid fa-phone"></i> Llamar cita previa: ${belen.phone}
+                </a>
+              </div>
+            ` : ''}
+
+            <div class="mt-3.5 pt-3 border-t border-cream-200 flex flex-wrap items-center gap-2">
+              <button onclick="toggleVisited(${belen.id})" class="flex-1 min-w-[130px] py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition ${
+                isVisited
+                  ? 'bg-emerald-600 text-white shadow-xs'
+                  : 'bg-cream-100 text-night-900 border border-cream-200 hover:bg-emerald-50'
+              }">
+                <i class="fa-solid ${isVisited ? 'fa-circle-check' : 'fa-circle'}"></i>
+                ${isVisited ? 'Visitado' : 'Marcar visitado'}
+              </button>
+
+              <button onclick="focusOnMap(${belen.id})" class="py-2 px-3 rounded-xl bg-cream-100 hover:bg-cream-200 text-night-900 border border-cream-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-map-pin text-burgundy-700"></i> Mapa
+              </button>
+
+              <a href="${mapsUrl}" target="_blank" rel="noopener" class="py-2 px-3 rounded-xl bg-night-900 hover:bg-night-800 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-diamond-turn-right text-gold-400"></i> Ir
+              </a>
+
+              <button onclick="openDetailModal(${belen.id})" class="py-2 px-3 rounded-xl bg-burgundy-50 hover:bg-burgundy-100 text-burgundy-800 border border-burgundy-200 text-xs font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-camera"></i>
+                <span>${totalPhotoCount > 0 ? `Fotos (${totalPhotoCount})` : 'Reto / Fotos'}</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. INTERACCIONES PRINCIPALES
+    // =========================================================================
+    function toggleVisited(id) {
+      const idx = state.visitedIds.indexOf(id);
+      if (idx > -1) {
+        state.visitedIds.splice(idx, 1);
+        showToast("Marcado como pendiente", "fa-rotate-left");
+      } else {
+        state.visitedIds.push(id);
+        showToast("¡Belén visitado guardado en tu ruta!", "fa-circle-check");
+      }
+      saveVisited();
+      refreshAll();
+    }
+
+    function toggleVote(id) {
+      if (state.userVoteId === id) {
+        state.userVoteId = null;
+        showToast("Voto retirado", "fa-heart-crack");
+      } else {
+        state.userVoteId = id;
+        const belen = BELENES_DATA.find(b => b.id === id);
+        showToast(`Has votado por: ${belen ? belen.name : 'Belén'}`, "fa-heart");
+      }
+      saveVote();
+      refreshAll();
+      pushSharedVote(state.userVoteId);
+    }
+
+    function switchView(view) {
+      state.activeView = view;
+      const mapView = document.getElementById('view-map');
+      const listView = document.getElementById('view-list');
+      const tabMap = document.getElementById('tab-map');
+      const tabList = document.getElementById('tab-list');
+
+      if (view === 'map') {
+        mapView.classList.remove('hidden');
+        listView.classList.add('hidden');
+        tabMap.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition bg-cream-50 text-burgundy-800 shadow";
+        tabList.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition text-cream-200 hover:text-white";
+        setTimeout(() => { if (map) map.invalidateSize(); }, 80);
+      } else {
+        mapView.classList.add('hidden');
+        listView.classList.remove('hidden');
+        tabList.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition bg-cream-50 text-burgundy-800 shadow";
+        tabMap.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition text-cream-200 hover:text-white";
+      }
+    }
+
+    function focusOnMap(id) {
+      const belen = BELENES_DATA.find(b => b.id === id);
+      if (!belen) return;
+      switchView('map');
+      setTimeout(() => {
+        map.setView([belen.lat, belen.lng], 17, { animate: true });
+        if (markersById[id]) {
+          markersById[id].openPopup();
+        }
+      }, 120);
+    }
+
+    function setFilter(filterId) {
+      state.activeFilter = filterId;
+      refreshAll();
+    }
+
+    function handleSearch(val) {
+      state.searchQuery = val;
+      const clearBtn = document.getElementById('clear-search');
+      if (val.trim() !== '') {
+        clearBtn.classList.remove('hidden');
+      } else {
+        clearBtn.classList.add('hidden');
+      }
+      refreshAll();
+    }
+
+    function clearSearch() {
+      const input = document.getElementById('search-input');
+      input.value = '';
+      handleSearch('');
+    }
+
+    function handleDayChange(dayVal) {
+      state.selectedDay = dayVal;
+      refreshAll();
+    }
+
+    function resetFilters() {
+      state.activeFilter = 'all';
+      state.searchQuery = '';
+      state.selectedDay = 'auto';
+      document.getElementById('search-input').value = '';
+      document.getElementById('day-selector').value = 'auto';
+      document.getElementById('clear-search').classList.add('hidden');
+      refreshAll();
+    }
+
+    // =========================================================================
+    // 7. MODAL DE FICHA DETALLADA, RETO, GALERÍA PÚBLICA Y ENVÍO A MODERACIÓN
+    // =========================================================================
+    function openDetailModal(id) {
+      state.activeModalId = id;
+      const belen = BELENES_DATA.find(b => b.id === id);
+      if (!belen) return;
+
+      const isVisited = state.visitedIds.includes(belen.id);
+      const isVoted = state.userVoteId === belen.id;
+      const totalVotes = getVotesForBelen(belen);
+      const status = checkOpenStatus(belen);
+      const approvedPhotos = getApprovedPhotosForBelen(belen.id);
+      const draftPhotos = getDraftPhotosForBelen(belen.id);
+      const mapsUrl = getCoordinatesMapsUrl(belen);
+
+      document.getElementById('modal-category-badge').textContent =
+        `${belen.category}${belen.subcategory ? ' · ' + belen.subcategory : ''} · #${belen.id}`;
+      document.getElementById('modal-title').textContent = belen.name;
+
+      document.getElementById('modal-body').innerHTML = `
+        <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${status.badgeClass}">${status.label}</span>
+            <span class="text-xs font-bold text-rose-700">❤️ ${totalVotes} ${totalVotes === 1 ? 'voto' : 'votos'}</span>
+          </div>
+          <p class="text-xs text-slate-700 flex items-start gap-2 pt-1">
+            <i class="fa-solid fa-location-dot text-burgundy-700 mt-0.5"></i>
+            <span><strong>Dirección:</strong> ${belen.address}</span>
+          </p>
+          <p class="text-xs text-slate-700 flex items-start gap-2">
+            <i class="fa-regular fa-clock text-gold-600 mt-0.5"></i>
+            <span><strong>Horario:</strong> ${belen.schedule}</span>
+          </p>
+          ${belen.note ? `
+            <p class="text-xs text-burgundy-900 bg-burgundy-50 p-2 rounded-xl border border-burgundy-100">
+              <i class="fa-solid fa-sparkles text-gold-600 mr-1"></i> ${belen.note}
+            </p>
+          ` : ''}
+          ${belen.phone ? `
+            <a href="tel:${belen.phone}" class="mt-1 flex items-center justify-center gap-2 w-full py-2 px-3 rounded-xl bg-amber-100 text-amber-950 font-bold text-xs hover:bg-amber-200 transition">
+              <i class="fa-solid fa-phone"></i> Llamar para cita previa (${belen.phone})
+            </a>
+          ` : ''}
+        </div>
+
+        <div class="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+              <i class="fa-solid fa-magnifying-glass-plus text-amber-700"></i> Reto del Detalle
+            </span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950">
+              ${approvedPhotos.length} ${approvedPhotos.length === 1 ? 'foto publicada' : 'fotos publicadas'}
+            </span>
+          </div>
+          <p class="text-xs text-amber-950 leading-relaxed">
+            ${belen.detailChallenge || 'Busca un detalle especial del montaje y compártelo.'}
+          </p>
+          <p class="text-[11px] text-amber-900/80">
+            * Pide siempre permiso antes de fotografiar. Las fotos enviadas pasan por revisión de barrerajuan antes de verse en público.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="toggleVisited(${belen.id})" class="py-2.5 px-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1 transition ${
+            isVisited ? 'bg-emerald-600 text-white' : 'bg-white border border-cream-200 text-night-900 hover:bg-emerald-50'
+          }">
+            <i class="fa-solid ${isVisited ? 'fa-circle-check' : 'fa-circle'} text-sm"></i>
+            <span>${isVisited ? 'Visitado' : 'Marcar visto'}</span>
+          </button>
+
+          <button onclick="toggleVote(${belen.id})" class="py-2.5 px-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1 border transition ${
+            isVoted ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+          }">
+            <span class="text-sm leading-none">❤️</span>
+            <span>${isVoted ? 'Tu favorito' : 'Votar favorito'}</span>
+          </button>
+
+          <a href="${mapsUrl}" target="_blank" rel="noopener" class="py-2.5 px-2 rounded-xl bg-night-900 text-white text-xs font-bold flex flex-col items-center justify-center gap-1 hover:bg-night-800 transition">
+            <i class="fa-solid fa-diamond-turn-right text-gold-400 text-sm"></i>
+            <span>Cómo llegar</span>
+          </a>
+        </div>
+
+        <!-- GALERÍA PÚBLICA DE FOTOS APROBADAS -->
+        <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-serif font-bold text-sm text-night-900">Galería aprobada</h3>
+            <span class="text-[11px] text-slate-500">${approvedPhotos.length} visibles</span>
+          </div>
+          ${approvedPhotos.length === 0 ? `
+            <p class="text-xs text-slate-500 bg-cream-50 border border-cream-200 rounded-xl p-3 text-center">
+              Aún no hay fotos aprobadas para este belén. ¡Sube la primera y se publicará tras revisarla!
+            </p>
+          ` : `
+            <div class="grid grid-cols-2 gap-2.5">
+              ${approvedPhotos.map(photo => `
+                <figure class="rounded-xl overflow-hidden border border-cream-200 bg-cream-50">
+                  <img src="${photo.image_url}" alt="Foto aprobada de ${belen.name}" class="w-full aspect-4/3 object-cover" loading="lazy" />
+                  ${photo.comentario ? `<figcaption class="p-2 text-[11px] text-slate-700 leading-snug">${photo.comentario}</figcaption>` : ''}
+                </figure>
+              `).join('')}
+            </div>
+          `}
+        </div>
+
+        <!-- ENVÍO DE FOTO A MODERACIÓN -->
+        <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-serif font-bold text-sm text-night-900">Subir foto a revisión</h3>
+              <p class="text-[11px] text-slate-500">Queda oculta hasta que se apruebe (filtro anti-spam y contexto)</p>
+            </div>
+            <label class="cursor-pointer ${state.isUploadingPhoto ? 'bg-slate-400 pointer-events-none' : 'bg-burgundy-800 hover:bg-burgundy-700 active:scale-95'} text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition shadow-xs shrink-0">
+              <i class="fa-solid ${state.isUploadingPhoto ? 'fa-spinner fa-spin' : 'fa-camera'}"></i>
+              <span>${state.isUploadingPhoto ? 'Subiendo...' : 'Elegir foto'}</span>
+              <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, ${belen.id})" />
+            </label>
+          </div>
+
+          <div class="space-y-2">
+            <label class="block text-[11px] font-semibold text-night-800">Comentario o detalle observado (opcional):</label>
+            <input id="mod-note-${belen.id}" type="text" maxlength="180" placeholder="Ej: Detalle del portal y permiso pedido..." class="w-full px-3 py-1.5 rounded-xl border border-cream-200 text-xs bg-cream-50 focus:outline-none focus:border-burgundy-700" />
+          </div>
+
+          ${draftPhotos.length > 0 ? `
+            <div class="pt-2 border-t border-cream-200 space-y-2">
+              <p class="text-[11px] font-semibold text-amber-900">Enviadas desde este dispositivo (pendientes de aprobación):</p>
+              <div class="grid grid-cols-3 gap-2">
+                ${draftPhotos.map((src, idx) => `
+                  <div class="relative rounded-lg overflow-hidden border border-amber-300 aspect-4/3 bg-slate-100">
+                    <img src="${src}" alt="Pendiente ${idx + 1}" class="w-full h-full object-cover opacity-85" />
+                    <span class="absolute bottom-1 left-1 bg-amber-900/85 text-white text-[9px] px-1.5 py-0.5 rounded font-semibold">En revisión</span>
+                    <button onclick="deleteDraftPhoto(${belen.id}, ${idx})" title="Quitar de este móvil" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600/90 text-white text-[9px] flex items-center justify-center">
+                      <i class="fa-solid fa-xmark"></i>
+                    </button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      state.activeModalId = null;
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    function handlePhotoUpload(event, belenId) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      if (!file.type.startsWith('image/')) {
+        showToast("Solo se permiten archivos de imagen", "fa-triangle-exclamation");
+        return;
+      }
+
+      const noteInput = document.getElementById(`mod-note-${belenId}`);
+      const comentario = noteInput ? noteInput.value.trim() : '';
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const maxDim = 960;
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          canvas.toBlob(async (blob) => {
+            if (!blob) {
+              showToast("No se pudo procesar la imagen", "fa-triangle-exclamation");
+              return;
+            }
+
+            state.isUploadingPhoto = true;
+            openDetailModal(belenId);
+
+            try {
+              const ok = await submitPhotoForModeration(belenId, blob, comentario);
+              if (ok) {
+                if (!state.localDraftPhotosByBelen[belenId]) {
+                  state.localDraftPhotosByBelen[belenId] = [];
+                }
+                state.localDraftPhotosByBelen[belenId].push(compressedDataUrl);
+                saveLocalDraftPhotos();
+                showToast("Foto enviada a revisión. Se mostrará tras aprobarla.", "fa-circle-check");
+              }
+            } catch (err) {
+              console.error(err);
+              showToast("No se pudo subir la foto. Revisa el bucket y políticas.", "fa-triangle-exclamation");
+            } finally {
+              state.isUploadingPhoto = false;
+              openDetailModal(belenId);
+              renderListView();
+            }
+          }, 'image/jpeg', 0.78);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function deleteDraftPhoto(belenId, index) {
+      if (!state.localDraftPhotosByBelen[belenId]) return;
+      state.localDraftPhotosByBelen[belenId].splice(index, 1);
+      saveLocalDraftPhotos();
+      showToast("Borrador local quitado", "fa-trash");
+      openDetailModal(belenId);
+      renderListView();
+    }
+
+    // =========================================================================
+    // 8. MODAL TOP RANKING FAVORITOS Y MODAL ADMIN JSON
+    // =========================================================================
+    function openRankingModal() {
+      const subtitle = document.getElementById('ranking-subtitle');
+      if (subtitle) {
+        subtitle.textContent = state.isSharedVotesActive
+          ? 'Votación popular en vivo · 1 voto por dispositivo'
+          : 'Tu voto favorito · 1 voto por dispositivo';
+      }
+
+      const ranked = BELENES_DATA
+        .map(b => ({
+          ...b,
+          totalVotes: getVotesForBelen(b),
+          isUserVote: state.userVoteId === b.id
+        }))
+        .sort((a, b) => b.totalVotes - a.totalVotes || a.id - b.id);
+
+      const maxVotes = Math.max(1, ranked[0]?.totalVotes || 1);
+      const body = document.getElementById('ranking-body');
+
+      body.innerHTML = ranked.map((item, idx) => {
+        const hasVotes = item.totalVotes > 0;
+        const medal = idx === 0 && hasVotes ? '🥇' : idx === 1 && hasVotes ? '🥈' : idx === 2 && hasVotes ? '🥉' : `#${idx + 1}`;
+        const widthPct = Math.round((item.totalVotes / maxVotes) * 100);
+
+        return `
+          <div class="bg-white border ${item.isUserVote ? 'border-rose-300 bg-rose-50/40' : 'border-cream-200'} rounded-2xl p-3 flex items-center gap-3">
+            <div class="w-8 text-center font-bold text-sm shrink-0 ${idx < 3 && hasVotes ? 'text-lg' : 'text-slate-500'}">
+              ${medal}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <p class="font-serif font-bold text-xs sm:text-sm text-night-900 truncate">${item.name}</p>
+                <span class="text-xs font-bold text-rose-700 shrink-0">❤️ ${item.totalVotes}</span>
+              </div>
+              <p class="text-[11px] text-slate-500 truncate">${item.category} · ${item.address}</p>
+              <div class="w-full h-1.5 bg-cream-100 rounded-full overflow-hidden mt-1.5">
+                <div class="h-full ${item.isUserVote ? 'bg-rose-600' : 'bg-gold-500'} rounded-full" style="width: ${widthPct}%"></div>
+              </div>
+            </div>
+            <button onclick="toggleVote(${item.id}); openRankingModal();" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border shrink-0 transition ${
+              item.isUserVote
+                ? 'bg-rose-600 text-white border-rose-600'
+                : 'bg-cream-50 text-night-800 border-cream-200 hover:bg-rose-50'
+            }">
+              ${item.isUserVote ? 'Votado' : 'Votar'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('ranking-modal').classList.remove('hidden');
+    }
+
+    function closeRankingModal() {
+      document.getElementById('ranking-modal').classList.add('hidden');
+    }
+
+    function openAdminModal() {
+      const body = document.getElementById('admin-body');
+      const jsonPretty = JSON.stringify(BELENES_DATA, null, 2);
+
+      body.innerHTML = `
+        <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2">
+          <p class="font-bold text-night-900">Moderación de fotos en Supabase</p>
+          <p class="text-slate-600 leading-relaxed">
+            Las fotos subidas por visitantes entran en <code class="bg-cream-100 px-1.5 py-0.5 rounded">fotos_belenes</code> con <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = false</code>. En Supabase → <strong>Table Editor → fotos_belenes</strong> puedes marcar <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = true</code> para publicarlas o borrar las que no correspondan.
+          </p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="copyCatalogJson()" class="px-3 py-1.5 rounded-xl bg-night-900 text-white font-semibold hover:bg-night-800 transition">
+              <i class="fa-regular fa-copy mr-1"></i> Copiar JSON
+            </button>
+            <button onclick="downloadCatalogJson()" class="px-3 py-1.5 rounded-xl bg-burgundy-800 text-white font-semibold hover:bg-burgundy-700 transition">
+              <i class="fa-solid fa-download mr-1"></i> Descargar belenes.json
+            </button>
+            <button onclick="restoreDefaultCatalog()" class="px-3 py-1.5 rounded-xl bg-cream-100 text-night-800 border border-cream-200 font-semibold hover:bg-cream-200 transition">
+              Restaurar base 2026
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2">
+          <label for="admin-json-textarea" class="block font-bold text-night-900">Importar / editar JSON del catálogo:</label>
+          <textarea id="admin-json-textarea" rows="8" class="w-full p-2.5 rounded-xl border border-cream-200 bg-cream-50 font-mono text-[11px] focus:outline-none focus:border-burgundy-700">${jsonPretty}</textarea>
+          <button onclick="applyCatalogJson()" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold transition">
+            Aplicar JSON en este navegador
+          </button>
+        </div>
+      `;
+
+      document.getElementById('admin-modal').classList.remove('hidden');
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-modal').classList.add('hidden');
+    }
+
+    function copyCatalogJson() {
+      const text = JSON.stringify(BELENES_DATA, null, 2);
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'absolute';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast("JSON copiado al portapapeles", "fa-copy");
+      } catch (e) {
+        showToast("Error al copiar", "fa-triangle-exclamation");
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadCatalogJson() {
+      const blob = new Blob([JSON.stringify(BELENES_DATA, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'belenes-san-fernando-2026.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Archivo belenes-san-fernando-2026.json descargado", "fa-download");
+    }
+
+    function applyCatalogJson() {
+      const ta = document.getElementById('admin-json-textarea');
+      if (!ta) return;
+      try {
+        const parsed = JSON.parse(ta.value);
+        if (!Array.isArray(parsed) || parsed.length === 0) {
+          showToast("El JSON debe ser una lista válida de belenes", "fa-triangle-exclamation");
+          return;
+        }
+        BELENES_DATA = parsed;
+        localStorage.setItem(STORAGE_KEYS.CATALOG, JSON.stringify(BELENES_DATA));
+        refreshAll();
+        closeAdminModal();
+        showToast("Catálogo actualizado en este navegador", "fa-circle-check");
+      } catch (e) {
+        showToast("Error de sintaxis en el JSON", "fa-triangle-exclamation");
+      }
+    }
+
+    function restoreDefaultCatalog() {
+      BELENES_DATA = INITIAL_BELENES.map(b => ({ ...b }));
+      localStorage.removeItem(STORAGE_KEYS.CATALOG);
+      localStorage.removeItem(STORAGE_KEYS.COORDS);
+      refreshAll();
+      openAdminModal();
+      showToast("Catálogo original 2026 restaurado", "fa-rotate-left");
+    }
+
+    // =========================================================================
+    // 9. UTILIDADES Y ARRANQUE
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, iconClass = "fa-circle-check") {
+      const toast = document.getElementById('toast');
+      const toastMsg = document.getElementById('toast-msg');
+      const toastIcon = document.getElementById('toast-icon');
+
+      toastMsg.textContent = msg;
+      toastIcon.className = `fa-solid ${iconClass} text-gold-400`;
+
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2600);
+    }
+
+    function refreshAll() {
+      updateProgressUI();
+      renderFilterChips();
+      renderMarkers();
+      renderListView();
+      if (state.activeModalId !== null) {
+        openDetailModal(state.activeModalId);
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      initMap();
+      applyCoordOverrides();
+      if (location.hash === '#ajuste') addAdjustUI();
+      refreshAll();
+      syncSharedVotes();
+      syncApprovedPhotos();
+      initPublicVisitCounter();
+
+      ['detail-modal', 'ranking-modal', 'admin-modal'].forEach(modalId => {
+        const el = document.getElementById(modalId);
+        el.addEventListener('click', (e) => {
+          if (e.target === el) {
+            el.classList.add('hidden');
+            if (modalId === 'detail-modal') state.activeModalId = null;
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>
