@@ -77,8 +77,8 @@
 
     #map {
       width: 100%;
-      height: calc(100vh - 255px);
-      min-height: 360px;
+      height: calc(100dvh - 440px);
+      min-height: 300px;
       z-index: 10;
     }
 
@@ -1310,6 +1310,20 @@
       map.on('click', e => { if (adjustMode) adjustPlace(e.latlng); });
     }
 
+    // Ajusta el alto del mapa para que el pie de página (correo y visitas) se vea sin hacer scroll
+    function fitMapHeight() {
+      const m = document.getElementById('map');
+      const f = document.querySelector('footer');
+      if (!m || !f || m.offsetParent === null) return;
+      const top = m.getBoundingClientRect().top + window.scrollY;
+      const h = Math.max(300, Math.round(window.innerHeight - top - f.offsetHeight));
+      m.style.height = h + 'px';
+      if (typeof map !== 'undefined' && map) map.invalidateSize();
+    }
+    window.addEventListener('resize', fitMapHeight);
+    window.addEventListener('orientationchange', () => setTimeout(fitMapHeight, 250));
+    window.addEventListener('load', fitMapHeight);
+
     function recenterMap() {
       if (!map) return;
       map.setView([36.4648, -6.1987], 15, { animate: true });
@@ -1536,7 +1550,7 @@
         listView.classList.add('hidden');
         tabMap.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition bg-cream-50 text-burgundy-800 shadow";
         tabList.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition text-cream-200 hover:text-white";
-        setTimeout(() => { if (map) map.invalidateSize(); }, 80);
+        setTimeout(() => { fitMapHeight(); if (map) map.invalidateSize(); }, 80);
       } else {
         mapView.classList.add('hidden');
         listView.classList.remove('hidden');
@@ -2018,6 +2032,7 @@
       applyCoordOverrides();
       if (location.hash === '#ajuste') addAdjustUI();
       refreshAll();
+      fitMapHeight();
       syncSharedVotes();
       syncApprovedPhotos();
       initPublicVisitCounter();
