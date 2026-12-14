@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ruta Belenes San Fernando 2026</title>
 
+  <!-- PWA: instalable en la pantalla de inicio -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#090d16" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Belenes SF" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
@@ -1308,6 +1318,11 @@
       L.DomEvent.disableClickPropagation(document.getElementById('adjust-bar'));
       L.DomEvent.disableClickPropagation(document.getElementById('adjust-btn'));
       map.on('click', e => { if (adjustMode) adjustPlace(e.latlng); });
+    }
+
+    // PWA: registrar el service worker (solo con https o localhost)
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
 
     // Ajusta el alto del mapa para que el pie de página (correo y visitas) se vea sin hacer scroll
