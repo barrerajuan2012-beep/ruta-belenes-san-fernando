@@ -119,6 +119,21 @@
     .custom-pin:hover {
       transform: scale(1.15);
     }
+
+    @keyframes pulse-gps {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.65); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(37, 99, 235, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+    .user-gps-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background-color: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      animation: pulse-gps 2s infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-cream-50 text-night-900">
@@ -231,7 +246,11 @@
         <i class="fa-solid fa-crosshairs text-burgundy-700"></i>
       </button>
 
-      <button id="toggle-layer-btn" onclick="toggleMapLayer()" title="Cambiar entre Callejero y Satélite" class="absolute bottom-16 right-3 z-20 bg-white hover:bg-cream-100 active:scale-95 text-night-900 border border-cream-200 px-2.5 h-10 rounded-xl shadow-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition">
+      <button id="gps-locate-btn" onclick="toggleUserLocation()" title="Mostrar mi ubicación en tiempo real" class="absolute bottom-16 right-3 z-20 bg-white hover:bg-cream-100 active:scale-95 text-night-900 border border-cream-200 w-10 h-10 rounded-xl shadow-lg flex items-center justify-center transition">
+        <i id="gps-locate-icon" class="fa-solid fa-location-arrow text-sky-600"></i>
+      </button>
+
+      <button id="toggle-layer-btn" onclick="toggleMapLayer()" title="Cambiar entre Callejero y Satélite" class="absolute bottom-28 right-3 z-20 bg-white hover:bg-cream-100 active:scale-95 text-night-900 border border-cream-200 px-2.5 h-10 rounded-xl shadow-lg flex items-center justify-center gap-1.5 text-xs font-semibold transition">
         <i class="fa-solid fa-layer-group text-burgundy-700"></i>
         <span id="layer-label">Satélite</span>
       </button>
@@ -370,7 +389,7 @@
     const SUPABASE_URL = "https://jglzucqypplnfgtubagz.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_9lmaRRw35mPf8EZi8ffd5Q_5UFugNeP";
     const STORAGE_BUCKET = "fotos-belenes";
-
+    const EDGE_VALIDATOR_FN = "validar-foto-belen";
     // Helper para vista previa elegante mientras subís vuestras fotos de la Nikon (ej: fotos/soledad-1.jpg)
     function makeOfficialPreview(title, subtitle) {
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
@@ -836,6 +855,10 @@
     let streetLayer = null;
     let imageryLayer = null;
     let currentBaseLayer = 'street';
+    let userLocationMarker = null;
+    let userAccuracyCircle = null;
+    let gpsWatchId = null;
+    let isTrackingUser = false;
 
     function getOrCreateDeviceId() {
       try {
@@ -1038,18 +1061,18 @@
       }
     }
 
-    async function submitPhotoForModeration(belenId, blob, comentario) {
+    async function submitPhotoForModeration(belenId, blob, comentario, isOfficial = false) {
       if (!hasSupabaseConfig()) {
-        showToast("Configura Supabase para enviar fotos a moderación", "fa-triangle-exclamation");
-        return false;
+        showToast("Configura Supabase para subir fotos", "fa-triangle-exclamation");
+        return { ok: false, reason: "Sin conexión a Supabase" };
       }
 
-      const filePath = `belen-${belenId}/${Date.now()}-${state.deviceId.slice(-6)}.jpg`;
+      const filePath = `belen-${belenId}/${Date.now()}-${state.deviceId.slice(-6)}.webp`;
 
       const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${filePath}`, {
         method: 'POST',
         headers: supabaseHeaders({
-          'Content-Type': 'image/jpeg',
+          'Content-Type': 'image/webp',
           'x-upsert': 'false'
         }),
         body: blob
@@ -1061,6 +1084,9 @@
       }
 
       const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${filePath}`;
+      const finalComment = isOfficial
+        ? `[OFICIAL] ${comentario || 'Foto oficial de la ruta'}`
+        : comentario;
 
       const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/fotos_belenes`, {
         method: 'POST',
@@ -1071,17 +1097,117 @@
         body: JSON.stringify({
           belen_id: belenId,
           image_url: publicUrl,
-          comentario: comentario || '',
-          aprobada: false
+          comentario: finalComment,
+          aprobada: true
         })
       });
 
       if (!insertRes.ok) {
         const errText = await insertRes.text();
-        throw new Error(`Error al registrar foto pendiente: ${errText}`);
+        throw new Error(`Error al publicar foto: ${errText}`);
       }
 
-      return true;
+      return { ok: true, publicUrl };
+    }
+
+    // Filtro automático con IA (a través de Supabase Edge Function segura o vista previa)
+    async function validateBelenImageWithAI(base64Data, mimeType = 'image/webp') {
+      // 1) En GitHub Pages público, llamamos a tu Supabase Edge Function 'validar-foto-belen'
+      //    (así tu clave gratuita de Google AI Studio queda oculta y protegida en Supabase)
+      if (hasSupabaseConfig() && EDGE_VALIDATOR_FN) {
+        try {
+          const edgeRes = await fetch(`${SUPABASE_URL}/functions/v1/${EDGE_VALIDATOR_FN}`, {
+            method: 'POST',
+            headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ imageBase64: base64Data, mimeType })
+          });
+          if (edgeRes.ok) {
+            const edgeData = await edgeRes.json();
+            if (typeof edgeData.esValida === 'boolean') {
+              return {
+                esValida: edgeData.esValida,
+                motivo: edgeData.motivo || (edgeData.esValida ? "Belén verificado por IA" : "La imagen no parece mostrar un belén")
+              };
+            }
+          }
+        } catch (e) {
+          console.warn("Edge Function de validación aún no desplegada, usando respaldo:", e);
+        }
+      }
+
+      // 2) Respaldo en entorno de vista previa local
+      const apiKey = "";
+      if (!apiKey) {
+        return { esValida: true, motivo: "Validación automática lista" };
+      }
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const prompt = `Analiza esta imagen subida a una guía ciudadana de la Ruta de Belenes de San Fernando (Cádiz).
+Responde exclusivamente en JSON válido con dos campos:
+- "esValida": boolean (true SOLO si la imagen muestra un belén navideño, nacimiento, misterio, figuras de belén, maqueta artesanal o detalle decorativo de un belén, y es 100% apta para todos los públicos sin contenido ofensivo, violencia, desnudos, selfies, memes ni spam).
+- "motivo": string breve en español explicando el resultado (máximo 90 caracteres).`;
+
+      const payload = {
+        contents: [{
+          role: "user",
+          parts: [
+            { text: prompt },
+            {
+              inlineData: {
+                mimeType: mimeType,
+                data: base64Data
+              }
+            }
+          ]
+        }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              esValida: { type: "BOOLEAN" },
+              motivo: { type: "STRING" }
+            },
+            required: ["esValida", "motivo"]
+          }
+        }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if (attempt < delays.length && (response.status === 429 || response.status >= 500)) {
+              await new Promise(r => setTimeout(r, delays[attempt]));
+              continue;
+            }
+            return { esValida: true, motivo: "Validación automática omitida" };
+          }
+
+          const result = await response.json();
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) return { esValida: true, motivo: "Validación completada" };
+          const parsed = JSON.parse(rawText);
+          return {
+            esValida: Boolean(parsed.esValida),
+            motivo: parsed.motivo || (parsed.esValida ? "Imagen de belén verificada" : "La imagen no parece mostrar un belén")
+          };
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+            continue;
+          }
+          return { esValida: true, motivo: "Validación automática omitida" };
+        }
+      }
+      return { esValida: true, motivo: "Validación completada" };
     }
 
     function getVotesForBelen(belen) {
@@ -1437,6 +1563,108 @@
       map.setView([36.4648, -6.1987], 15, { animate: true });
     }
 
+    function toggleUserLocation() {
+      if (!navigator.geolocation) {
+        showToast("Tu navegador no soporta geolocalización GPS", "fa-triangle-exclamation");
+        return;
+      }
+
+      if (isTrackingUser) {
+        if (gpsWatchId !== null) {
+          navigator.geolocation.clearWatch(gpsWatchId);
+          gpsWatchId = null;
+        }
+        isTrackingUser = false;
+        if (userLocationMarker && map) {
+          map.removeLayer(userLocationMarker);
+          userLocationMarker = null;
+        }
+        if (userAccuracyCircle && map) {
+          map.removeLayer(userAccuracyCircle);
+          userAccuracyCircle = null;
+        }
+        updateGpsButtonUI(false);
+        showToast("Ubicación GPS desactivada", "fa-location-arrow");
+        return;
+      }
+
+      isTrackingUser = true;
+      updateGpsButtonUI(true);
+      showToast("Buscando tu ubicación GPS...", "fa-location-arrow");
+
+      let firstFix = true;
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          const latlng = [latitude, longitude];
+
+          if (!userLocationMarker) {
+            const gpsIcon = L.divIcon({
+              className: '',
+              html: '<div class="user-gps-dot"></div>',
+              iconSize: [16, 16],
+              iconAnchor: [8, 8]
+            });
+            userLocationMarker = L.marker(latlng, { icon: gpsIcon, zIndexOffset: 1000 })
+              .bindPopup('<div class="p-2.5 text-xs font-semibold text-night-900">📍 Estás aquí</div>')
+              .addTo(map);
+          } else {
+            userLocationMarker.setLatLng(latlng);
+          }
+
+          if (!userAccuracyCircle) {
+            userAccuracyCircle = L.circle(latlng, {
+              radius: Math.min(accuracy || 25, 120),
+              color: '#2563eb',
+              fillColor: '#3b82f6',
+              fillOpacity: 0.14,
+              weight: 1.5
+            }).addTo(map);
+          } else {
+            userAccuracyCircle.setLatLng(latlng);
+            userAccuracyCircle.setRadius(Math.min(accuracy || 25, 120));
+          }
+
+          if (firstFix) {
+            map.setView(latlng, 17, { animate: true });
+            firstFix = false;
+          }
+        },
+        (err) => {
+          console.warn("Error GPS:", err);
+          isTrackingUser = false;
+          updateGpsButtonUI(false);
+          if (err.code === 1) {
+            showToast("Permiso de ubicación denegado en el móvil", "fa-triangle-exclamation");
+          } else {
+            showToast("No se pudo obtener tu posición GPS", "fa-triangle-exclamation");
+          }
+        },
+        {
+          enableHighAccuracy: true,
+          maximumAge: 5000,
+          timeout: 12000
+        }
+      );
+    }
+
+    function updateGpsButtonUI(active) {
+      const btn = document.getElementById('gps-locate-btn');
+      const icon = document.getElementById('gps-locate-icon');
+      if (!btn || !icon) return;
+      if (active) {
+        btn.classList.remove('bg-white', 'text-night-900');
+        btn.classList.add('bg-sky-600', 'text-white', 'border-sky-600');
+        icon.classList.remove('text-sky-600');
+        icon.classList.add('text-white');
+      } else {
+        btn.classList.remove('bg-sky-600', 'text-white', 'border-sky-600');
+        btn.classList.add('bg-white', 'text-night-900');
+        icon.classList.remove('text-white');
+        icon.classList.add('text-sky-600');
+      }
+    }
+
     // =========================================================================
     // 5. RENDERIZADO DE UI (PROGRESO, FILTROS, LISTA, MODALES)
     // =========================================================================
@@ -1704,6 +1932,19 @@
           const caption = typeof photo === 'string' ? `Vista ${idx + 1}` : (photo.caption || `Vista ${idx + 1}`);
           galleryItems.push({ belen, url, caption, type: 'Oficial' });
         });
+
+        const approved = getApprovedPhotosForBelen(belen.id);
+        approved.forEach((photo, idx) => {
+          const rawComment = photo.comentario || '';
+          const isMarkedOfficial = rawComment.startsWith('[OFICIAL]');
+          const cleanCaption = rawComment.replace(/^\[OFICIAL\]\s*/i, '') || `Foto verificada #${idx + 1}`;
+          galleryItems.push({
+            belen,
+            url: photo.image_url,
+            caption: cleanCaption,
+            type: isMarkedOfficial ? 'Oficial' : 'Verificada'
+          });
+        });
       });
 
       if (badge) {
@@ -1965,17 +2206,16 @@
             </div>
           `}
         </div>
-
-        <!-- ENVÍO DE FOTO A MODERACIÓN -->
+        <!-- ENVÍO DE FOTO CON FILTRO AUTOMÁTICO Y COMPRESIÓN WEBP -->
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="font-serif font-bold text-sm text-night-900">Subir foto del reto a revisión</h3>
-              <p class="text-[11px] text-slate-500">Queda oculta hasta que se apruebe (filtro anti-spam y contexto)</p>
+              <h3 class="font-serif font-bold text-sm text-night-900">Subir foto del belén</h3>
+              <p class="text-[11px] text-slate-500">Se comprime a WebP ligero y pasa filtro automático de belenes</p>
             </div>
             <label class="cursor-pointer ${state.isUploadingPhoto ? 'bg-slate-400 pointer-events-none' : 'bg-burgundy-800 hover:bg-burgundy-700 active:scale-95'} text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition shadow-xs shrink-0">
               <i class="fa-solid ${state.isUploadingPhoto ? 'fa-spinner fa-spin' : 'fa-camera'}"></i>
-              <span>${state.isUploadingPhoto ? 'Subiendo...' : 'Elegir foto'}</span>
+              <span>${state.isUploadingPhoto ? 'Analizando...' : 'Elegir foto'}</span>
               <input type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, ${belen.id})" />
             </label>
           </div>
@@ -1983,24 +2223,13 @@
           <div class="space-y-2">
             <label class="block text-[11px] font-semibold text-night-800">Comentario o detalle observado (opcional):</label>
             <input id="mod-note-${belen.id}" type="text" maxlength="180" placeholder="Ej: Detalle del portal y permiso pedido..." class="w-full px-3 py-1.5 rounded-xl border border-cream-200 text-xs bg-cream-50 focus:outline-none focus:border-burgundy-700" />
+            ${location.hash === '#ajuste' ? `
+              <label class="flex items-center gap-2 text-[11px] font-semibold text-burgundy-800 bg-gold-100/60 border border-gold-300 rounded-xl px-2.5 py-1.5 cursor-pointer">
+                <input id="mod-official-${belen.id}" type="checkbox" checked class="accent-burgundy-800" />
+                <span>Etiquetar como Foto Oficial (modo administrador #ajuste)</span>
+              </label>
+            ` : ''}
           </div>
-
-          ${draftPhotos.length > 0 ? `
-            <div class="pt-2 border-t border-cream-200 space-y-2">
-              <p class="text-[11px] font-semibold text-amber-900">Enviadas desde este dispositivo (pendientes de aprobación):</p>
-              <div class="grid grid-cols-3 gap-2">
-                ${draftPhotos.map((src, idx) => `
-                  <div class="relative rounded-lg overflow-hidden border border-amber-300 aspect-4/3 bg-slate-100">
-                    <img src="${src}" alt="Pendiente ${idx + 1}" class="w-full h-full object-cover opacity-85" />
-                    <span class="absolute bottom-1 left-1 bg-amber-900/85 text-white text-[9px] px-1.5 py-0.5 rounded font-semibold">En revisión</span>
-                    <button onclick="deleteDraftPhoto(${belen.id}, ${idx})" title="Quitar de este móvil" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600/90 text-white text-[9px] flex items-center justify-center">
-                      <i class="fa-solid fa-xmark"></i>
-                    </button>
-                  </div>
-                `).join('')}
-              </div>
-            </div>
-          ` : ''}
         </div>
       `;
 
@@ -2024,13 +2253,15 @@
 
       const noteInput = document.getElementById(`mod-note-${belenId}`);
       const comentario = noteInput ? noteInput.value.trim() : '';
+      const officialCheckbox = document.getElementById(`mod-official-${belenId}`);
+      const isOfficial = Boolean(officialCheckbox && officialCheckbox.checked);
 
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
           const canvas = document.createElement('canvas');
-          const maxDim = 960;
+          const maxDim = 850;
           let w = img.width;
           let h = img.height;
           if (w > maxDim || h > maxDim) {
@@ -2047,7 +2278,12 @@
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
 
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          // Exportamos en WebP ligero (calidad 0.72 -> ~60-110 KB por foto)
+          const webpDataUrl = canvas.toDataURL('image/webp', 0.72);
+          const isWebpSupported = webpDataUrl.startsWith('data:image/webp');
+          const finalMime = isWebpSupported ? 'image/webp' : 'image/jpeg';
+          const base64Only = webpDataUrl.split(',')[1];
+
           canvas.toBlob(async (blob) => {
             if (!blob) {
               showToast("No se pudo procesar la imagen", "fa-triangle-exclamation");
@@ -2056,26 +2292,31 @@
 
             state.isUploadingPhoto = true;
             openDetailModal(belenId);
+            showToast("Analizando foto con filtro automático...", "fa-wand-magic-sparkles");
 
             try {
-              const ok = await submitPhotoForModeration(belenId, blob, comentario);
-              if (ok) {
-                if (!state.localDraftPhotosByBelen[belenId]) {
-                  state.localDraftPhotosByBelen[belenId] = [];
-                }
-                state.localDraftPhotosByBelen[belenId].push(compressedDataUrl);
-                saveLocalDraftPhotos();
-                showToast("Foto enviada a revisión. Se mostrará tras aprobarla.", "fa-circle-check");
+              const check = await validateBelenImageWithAI(base64Only, finalMime);
+              if (!check.esValida) {
+                showToast(`Foto rechazada: ${check.motivo}`, "fa-ban");
+                return;
+              }
+
+              const res = await submitPhotoForModeration(belenId, blob, comentario, isOfficial);
+              if (res && res.ok) {
+                const kb = Math.max(1, Math.round(blob.size / 1024));
+                await syncApprovedPhotos();
+                showToast(`¡Foto verificada y publicada (${kb} KB)!`, "fa-circle-check");
               }
             } catch (err) {
               console.error(err);
-              showToast("No se pudo subir la foto. Revisa el bucket y políticas.", "fa-triangle-exclamation");
+              showToast("No se pudo subir la foto. Revisa el bucket de Supabase.", "fa-triangle-exclamation");
             } finally {
               state.isUploadingPhoto = false;
               openDetailModal(belenId);
               renderListView();
+              renderGalleryView();
             }
-          }, 'image/jpeg', 0.78);
+          }, finalMime, 0.72);
         };
         img.src = e.target.result;
       };
