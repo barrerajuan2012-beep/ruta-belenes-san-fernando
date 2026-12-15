@@ -87,8 +87,8 @@
 
     #map {
       width: 100%;
-      height: calc(100dvh - 440px);
-      min-height: 300px;
+      height: calc(100dvh - 340px);
+      min-height: 320px;
       z-index: 10;
     }
 
@@ -266,37 +266,25 @@
 
   </main>
 
-  <!-- PIE DE PÁGINA -->
-  <footer class="bg-night-950 text-cream-200/75 text-center py-5 px-4 mt-auto border-t border-white/10">
-    <div class="max-w-xl mx-auto space-y-2">
-      <p class="text-xs font-semibold text-gold-400">
-        Creado con cariño para La Isla por <span class="text-cream-50">barrerajuan</span>
-      </p>
-      <p class="text-[11px]">
-        Sugerencias, cambios de horarios o avisos:
+  <!-- PIE DE PÁGINA COMPACTO -->
+  <footer class="bg-night-950 text-cream-200/80 text-center py-2 px-3 mt-auto border-t border-white/10">
+    <div class="max-w-3xl mx-auto flex flex-col items-center gap-1">
+      <div class="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 text-[11px]">
+        <span class="font-semibold text-gold-400">Por <span class="text-cream-50">barrerajuan</span></span>
+        <span class="text-white/25">·</span>
         <a href="mailto:rutabelenes.barrerajuan@gmail.com" class="text-gold-300 underline hover:text-gold-400">
           rutabelenes.barrerajuan@gmail.com
         </a>
-      </p>
-      <p class="text-[11px] leading-relaxed text-cream-200/65">
-        Guía ciudadana independiente de la Ruta de Belenes de San Fernando 2026. No oficial. Cartografía: © Esri / OpenStreetMap contributors. Recuerda pedir siempre permiso antes de fotografiar.
-      </p>
-
-      <!-- CONTADOR DE VISITAS PÚBLICO (SUPABASE) -->
-      <div id="contador-visitas-publico" class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] text-cream-200/90">
-        <i class="fa-solid fa-eye text-gold-400"></i>
-        <span>Visitas: <strong id="visitas-totales" class="text-gold-300">--</strong></span>
-        <span>·</span>
-        <span>Hoy: <strong id="visitas-hoy" class="text-gold-300">--</strong></span>
+        <span class="text-white/25">·</span>
+        <span id="contador-visitas-publico" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-[10px]">
+          <i class="fa-solid fa-eye text-gold-400"></i>
+          <span>Visitas: <strong id="visitas-totales" class="text-gold-300">--</strong> · Hoy: <strong id="visitas-hoy" class="text-gold-300">--</strong></span>
+        </span>
       </div>
-
-      <div class="flex items-center justify-center gap-3 text-[11px] pt-1">
-        <button onclick="openAdminModal()" class="text-gold-400 hover:underline font-medium">
-          <i class="fa-solid fa-sliders mr-1"></i>Gestionar datos / JSON
-        </button>
-        <span>·</span>
-        <button onclick="openRankingModal()" class="text-cream-200 hover:underline font-medium">
-          Top Favoritos
+      <div class="flex flex-wrap items-center justify-center gap-x-2 text-[10px] text-cream-200/55 leading-tight">
+        <span>Guía ciudadana no oficial · Pide permiso antes de fotografiar</span>
+        <button id="footer-admin-btn" onclick="openAdminModal()" class="hidden text-gold-400 hover:underline font-medium">
+          · <i class="fa-solid fa-sliders mr-0.5"></i>JSON
         </button>
       </div>
     </div>
@@ -1398,12 +1386,15 @@
       showToast('Ubicaciones restauradas', 'fa-rotate-left');
     }
     function addAdjustUI() {
+      const footerAdminBtn = document.getElementById('footer-admin-btn');
+      if (footerAdminBtn) footerAdminBtn.classList.remove('hidden');
+
       const el = document.getElementById('map');
       const wrap = el.parentElement;
       wrap.style.position = 'relative';
       wrap.insertAdjacentHTML('beforeend', `
         <button id="adjust-btn" onclick="toggleAdjustMode()" title="Colocar belenes"
-          style="position:absolute;left:10px;bottom:28px;z-index:500;width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid #d6d3c9;box-shadow:0 2px 8px rgba(0,0,0,.25)">
+          style="position:absolute;left:10px;bottom:76px;z-index:500;width:40px;height:40px;border-radius:12px;background:#fff;border:1px solid #d6d3c9;box-shadow:0 2px 8px rgba(0,0,0,.25)">
           <i class="fa-solid fa-location-crosshairs"></i></button>
         <div id="adjust-bar" style="display:none;position:absolute;left:8px;right:8px;top:8px;z-index:500;background:#0f172a;color:#fff;border-radius:12px;padding:8px 10px;font-size:11px;box-shadow:0 4px 14px rgba(0,0,0,.4)">
           <div id="adjust-title" style="font-weight:700;color:#fde047;font-size:12px"></div>
