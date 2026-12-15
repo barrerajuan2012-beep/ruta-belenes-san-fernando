@@ -1061,153 +1061,18 @@
       }
     }
 
-    async function submitPhotoForModeration(belenId, blob, comentario, isOfficial = false) {
-      if (!hasSupabaseConfig()) {
-        showToast("Configura Supabase para subir fotos", "fa-triangle-exclamation");
-        return { ok: false, reason: "Sin conexión a Supabase" };
-      }
-
-      const filePath = `belen-${belenId}/${Date.now()}-${state.deviceId.slice(-6)}.webp`;
-
-      const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${filePath}`, {
+    // Envía la foto a la Edge Function: ella la revisa con IA, la guarda y decide si se publica.
+    async function submitPhotoToServer(belenId, base64Data, mimeType, comentario) {
+      if (!hasSupabaseConfig()) throw new Error('Sin conexión a Supabase');
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/${EDGE_VALIDATOR_FN}`, {
         method: 'POST',
-        headers: supabaseHeaders({
-          'Content-Type': 'image/webp',
-          'x-upsert': 'false'
-        }),
-        body: blob
+        headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ belenId, imageBase64: base64Data, mimeType, comentario })
       });
-
-      if (!uploadRes.ok) {
-        const errText = await uploadRes.text();
-        throw new Error(`Error al subir imagen al bucket: ${errText}`);
-      }
-
-      const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${filePath}`;
-      const finalComment = isOfficial
-        ? `[OFICIAL] ${comentario || 'Foto oficial de la ruta'}`
-        : comentario;
-
-      const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/fotos_belenes`, {
-        method: 'POST',
-        headers: supabaseHeaders({
-          'Content-Type': 'application/json',
-          'Prefer': 'return=minimal'
-        }),
-        body: JSON.stringify({
-          belen_id: belenId,
-          image_url: publicUrl,
-          comentario: finalComment,
-          aprobada: true
-        })
-      });
-
-      if (!insertRes.ok) {
-        const errText = await insertRes.text();
-        throw new Error(`Error al publicar foto: ${errText}`);
-      }
-
-      return { ok: true, publicUrl };
-    }
-
-    // Filtro automático con IA (a través de Supabase Edge Function segura o vista previa)
-    async function validateBelenImageWithAI(base64Data, mimeType = 'image/webp') {
-      // 1) En GitHub Pages público, llamamos a tu Supabase Edge Function 'validar-foto-belen'
-      //    (así tu clave gratuita de Google AI Studio queda oculta y protegida en Supabase)
-      if (hasSupabaseConfig() && EDGE_VALIDATOR_FN) {
-        try {
-          const edgeRes = await fetch(`${SUPABASE_URL}/functions/v1/${EDGE_VALIDATOR_FN}`, {
-            method: 'POST',
-            headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify({ imageBase64: base64Data, mimeType })
-          });
-          if (edgeRes.ok) {
-            const edgeData = await edgeRes.json();
-            if (typeof edgeData.esValida === 'boolean') {
-              return {
-                esValida: edgeData.esValida,
-                motivo: edgeData.motivo || (edgeData.esValida ? "Belén verificado por IA" : "La imagen no parece mostrar un belén")
-              };
-            }
-          }
-        } catch (e) {
-          console.warn("Edge Function de validación aún no desplegada, usando respaldo:", e);
-        }
-      }
-
-      // 2) Respaldo en entorno de vista previa local
-      const apiKey = "";
-      if (!apiKey) {
-        return { esValida: true, motivo: "Validación automática lista" };
-      }
-
-      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-      const prompt = `Analiza esta imagen subida a una guía ciudadana de la Ruta de Belenes de San Fernando (Cádiz).
-Responde exclusivamente en JSON válido con dos campos:
-- "esValida": boolean (true SOLO si la imagen muestra un belén navideño, nacimiento, misterio, figuras de belén, maqueta artesanal o detalle decorativo de un belén, y es 100% apta para todos los públicos sin contenido ofensivo, violencia, desnudos, selfies, memes ni spam).
-- "motivo": string breve en español explicando el resultado (máximo 90 caracteres).`;
-
-      const payload = {
-        contents: [{
-          role: "user",
-          parts: [
-            { text: prompt },
-            {
-              inlineData: {
-                mimeType: mimeType,
-                data: base64Data
-              }
-            }
-          ]
-        }],
-        generationConfig: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: "OBJECT",
-            properties: {
-              esValida: { type: "BOOLEAN" },
-              motivo: { type: "STRING" }
-            },
-            required: ["esValida", "motivo"]
-          }
-        }
-      };
-
-      const delays = [1000, 2000, 4000];
-      for (let attempt = 0; attempt <= delays.length; attempt++) {
-        try {
-          const response = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-
-          if (!response.ok) {
-            if (attempt < delays.length && (response.status === 429 || response.status >= 500)) {
-              await new Promise(r => setTimeout(r, delays[attempt]));
-              continue;
-            }
-            return { esValida: true, motivo: "Validación automática omitida" };
-          }
-
-          const result = await response.json();
-          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-          if (!rawText) return { esValida: true, motivo: "Validación completada" };
-          const parsed = JSON.parse(rawText);
-          return {
-            esValida: Boolean(parsed.esValida),
-            motivo: parsed.motivo || (parsed.esValida ? "Imagen de belén verificada" : "La imagen no parece mostrar un belén")
-          };
-        } catch (err) {
-          if (attempt < delays.length) {
-            await new Promise(r => setTimeout(r, delays[attempt]));
-            continue;
-          }
-          return { esValida: true, motivo: "Validación automática omitida" };
-        }
-      }
-      return { esValida: true, motivo: "Validación completada" };
+      let data = {};
+      try { data = await res.json(); } catch (_) {}
+      if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+      return data;
     }
 
     function getVotesForBelen(belen) {
@@ -2223,12 +2088,6 @@ Responde exclusivamente en JSON válido con dos campos:
           <div class="space-y-2">
             <label class="block text-[11px] font-semibold text-night-800">Comentario o detalle observado (opcional):</label>
             <input id="mod-note-${belen.id}" type="text" maxlength="180" placeholder="Ej: Detalle del portal y permiso pedido..." class="w-full px-3 py-1.5 rounded-xl border border-cream-200 text-xs bg-cream-50 focus:outline-none focus:border-burgundy-700" />
-            ${location.hash === '#ajuste' ? `
-              <label class="flex items-center gap-2 text-[11px] font-semibold text-burgundy-800 bg-gold-100/60 border border-gold-300 rounded-xl px-2.5 py-1.5 cursor-pointer">
-                <input id="mod-official-${belen.id}" type="checkbox" checked class="accent-burgundy-800" />
-                <span>Etiquetar como Foto Oficial (modo administrador #ajuste)</span>
-              </label>
-            ` : ''}
           </div>
         </div>
       `;
@@ -2253,9 +2112,7 @@ Responde exclusivamente en JSON válido con dos campos:
 
       const noteInput = document.getElementById(`mod-note-${belenId}`);
       const comentario = noteInput ? noteInput.value.trim() : '';
-      const officialCheckbox = document.getElementById(`mod-official-${belenId}`);
-      const isOfficial = Boolean(officialCheckbox && officialCheckbox.checked);
-
+      
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
@@ -2279,10 +2136,13 @@ Responde exclusivamente en JSON válido con dos campos:
           ctx.drawImage(img, 0, 0, w, h);
 
           // Exportamos en WebP ligero (calidad 0.72 -> ~60-110 KB por foto)
-          const webpDataUrl = canvas.toDataURL('image/webp', 0.72);
-          const isWebpSupported = webpDataUrl.startsWith('data:image/webp');
-          const finalMime = isWebpSupported ? 'image/webp' : 'image/jpeg';
-          const base64Only = webpDataUrl.split(',')[1];
+          let outDataUrl = canvas.toDataURL('image/webp', 0.72);
+          let finalMime = 'image/webp';
+          if (!outDataUrl.startsWith('data:image/webp')) {
+            outDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+            finalMime = 'image/jpeg';
+          }
+          const base64Only = outDataUrl.split(',')[1];
 
           canvas.toBlob(async (blob) => {
             if (!blob) {
@@ -2295,21 +2155,21 @@ Responde exclusivamente en JSON válido con dos campos:
             showToast("Analizando foto con filtro automático...", "fa-wand-magic-sparkles");
 
             try {
-              const check = await validateBelenImageWithAI(base64Only, finalMime);
-              if (!check.esValida) {
-                showToast(`Foto rechazada: ${check.motivo}`, "fa-ban");
+              const res = await submitPhotoToServer(belenId, base64Only, finalMime, comentario);
+              if (!res.esValida) {
+                showToast(`Foto rechazada: ${res.motivo}`, "fa-ban");
                 return;
               }
-
-              const res = await submitPhotoForModeration(belenId, blob, comentario, isOfficial);
-              if (res && res.ok) {
+              if (res.publicada) {
                 const kb = Math.max(1, Math.round(blob.size / 1024));
                 await syncApprovedPhotos();
                 showToast(`¡Foto verificada y publicada (${kb} KB)!`, "fa-circle-check");
+              } else {
+                showToast("Foto recibida. Se publicará cuando se revise.", "fa-hourglass-half");
               }
             } catch (err) {
               console.error(err);
-              showToast("No se pudo subir la foto. Revisa el bucket de Supabase.", "fa-triangle-exclamation");
+              showToast(err && err.message ? `No se pudo subir la foto: ${err.message}` : "No se pudo subir la foto.", "fa-triangle-exclamation");
             } finally {
               state.isUploadingPhoto = false;
               openDetailModal(belenId);
@@ -2400,7 +2260,7 @@ Responde exclusivamente en JSON válido con dos campos:
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2">
           <p class="font-bold text-night-900">Moderación de fotos en Supabase y Galería Oficial</p>
           <p class="text-slate-600 leading-relaxed">
-            Las fotos subidas por visitantes entran en <code class="bg-cream-100 px-1.5 py-0.5 rounded">fotos_belenes</code> con <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = false</code>. En Supabase → <strong>Table Editor → fotos_belenes</strong> puedes marcar <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = true</code>. Para fotos oficiales fijas de la Nikon, edita el array <code class="bg-cream-100 px-1.5 py-0.5 rounded">officialPhotos</code> de cada belén.
+            Las fotos subidas por visitantes entran en <code class="bg-cream-100 px-1.5 py-0.5 rounded">fotos_belenes</code> con <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = false</code>. En Supabase → <strong>Table Editor → fotos_belenes</strong> puedes marcar <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = true</code>. Para fotos fijas de la galería, edita el array <code class="bg-cream-100 px-1.5 py-0.5 rounded">officialPhotos</code> de cada belén.
           </p>
           <div class="flex flex-wrap gap-2 pt-1">
             <button onclick="copyCatalogJson()" class="px-3 py-1.5 rounded-xl bg-night-900 text-white font-semibold hover:bg-night-800 transition">
