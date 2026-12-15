@@ -1042,6 +1042,22 @@
       return state.approvedPhotosByBelen[belenId] || [];
     }
 
+    // Una foto sale en la Galería solo si su comentario empieza por [OFICIAL] (lo pones tú en Supabase).
+    // El servidor borra esa etiqueta de lo que escriben los visitantes, así que ellos no pueden usarla.
+    const GALLERY_TAG = /^\[OFICIAL\]\s*/i;
+
+    function getOfficialPhotosForBelen(belen) {
+      const fixed = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
+      const marked = getApprovedPhotosForBelen(belen.id)
+        .filter(ph => GALLERY_TAG.test(ph.comentario || ''))
+        .map(ph => ({ url: ph.image_url, caption: (ph.comentario || '').replace(GALLERY_TAG, '') || belen.name }));
+      return [...fixed, ...marked];
+    }
+
+    function getRetoPhotosForBelen(belenId) {
+      return getApprovedPhotosForBelen(belenId).filter(ph => !GALLERY_TAG.test(ph.comentario || ''));
+    }
+
     function getDraftPhotosForBelen(belenId) {
       return state.localDraftPhotosByBelen[belenId] || [];
     }
@@ -1571,8 +1587,8 @@
         const isVoted = state.userVoteId === belen.id;
         const totalVotes = getVotesForBelen(belen);
         const status = checkOpenStatus(belen);
-        const officialPhotos = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
-        const approvedPhotos = getApprovedPhotosForBelen(belen.id);
+        const officialPhotos = getOfficialPhotosForBelen(belen);
+        const approvedPhotos = getRetoPhotosForBelen(belen.id);
         const draftPhotos = getDraftPhotosForBelen(belen.id);
         const totalPhotoCount = officialPhotos.length + approvedPhotos.length + draftPhotos.length;
         const mapsUrl = getCoordinatesMapsUrl(belen);
@@ -1747,24 +1763,10 @@
       const galleryItems = [];
 
       filteredBelenes.forEach(belen => {
-        const official = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
-        official.forEach((photo, idx) => {
+        getOfficialPhotosForBelen(belen).forEach((photo, idx) => {
           const url = typeof photo === 'string' ? photo : photo.url;
           const caption = typeof photo === 'string' ? `Vista ${idx + 1}` : (photo.caption || `Vista ${idx + 1}`);
-          galleryItems.push({ belen, url, caption, type: 'Oficial' });
-        });
-
-        const approved = getApprovedPhotosForBelen(belen.id);
-        approved.forEach((photo, idx) => {
-          const rawComment = photo.comentario || '';
-          const isMarkedOfficial = rawComment.startsWith('[OFICIAL]');
-          const cleanCaption = rawComment.replace(/^\[OFICIAL\]\s*/i, '') || `Foto de la ruta${approved.length > 1 ? ' #' + (idx + 1) : ''}`;
-          galleryItems.push({
-            belen,
-            url: photo.image_url,
-            caption: cleanCaption,
-            type: isMarkedOfficial ? 'Oficial' : 'Verificada'
-          });
+          galleryItems.push({ belen, url, caption, type: 'Galería' });
         });
       });
 
@@ -1895,8 +1897,8 @@
       const isVoted = state.userVoteId === belen.id;
       const totalVotes = getVotesForBelen(belen);
       const status = checkOpenStatus(belen);
-      const officialPhotos = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
-      const approvedPhotos = getApprovedPhotosForBelen(belen.id);
+      const officialPhotos = getOfficialPhotosForBelen(belen);
+      const approvedPhotos = getRetoPhotosForBelen(belen.id);
       const draftPhotos = getDraftPhotosForBelen(belen.id);
       const mapsUrl = getCoordinatesMapsUrl(belen);
 
