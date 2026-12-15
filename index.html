@@ -161,12 +161,15 @@
 
     <!-- Pestañas principales -->
     <div class="max-w-3xl mx-auto px-4">
-      <div class="grid grid-cols-2 gap-1 bg-night-950/70 p-1 rounded-t-xl border-t border-x border-white/10">
-        <button id="tab-map" onclick="switchView('map')" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition bg-cream-50 text-burgundy-800 shadow">
-          <i class="fa-solid fa-map-location-dot"></i> Mapa Interactivo
+      <div class="grid grid-cols-3 gap-1 bg-night-950/70 p-1 rounded-t-xl border-t border-x border-white/10">
+        <button id="tab-map" onclick="switchView('map')" class="py-2 px-2 sm:px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition bg-cream-50 text-burgundy-800 shadow">
+          <i class="fa-solid fa-map-location-dot"></i> <span>Mapa</span>
         </button>
-        <button id="tab-list" onclick="switchView('list')" class="py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition text-cream-200 hover:text-white">
-          <i class="fa-solid fa-list-check"></i> Lista Completa
+        <button id="tab-list" onclick="switchView('list')" class="py-2 px-2 sm:px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-cream-200 hover:text-white">
+          <i class="fa-solid fa-list-check"></i> <span>Lista (24)</span>
+        </button>
+        <button id="tab-gallery" onclick="switchView('gallery')" class="py-2 px-2 sm:px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-cream-200 hover:text-white">
+          <i class="fa-solid fa-images"></i> <span>Galería</span>
         </button>
       </div>
     </div>
@@ -243,6 +246,24 @@
       <div id="belenes-list-container" class="space-y-3"></div>
     </div>
 
+    <!-- VISTA 3: GALERÍA OFICIAL DE LA RUTA -->
+    <div id="view-gallery" class="hidden px-3 py-4 space-y-3">
+      <div class="bg-gradient-to-r from-night-900 to-burgundy-900 text-cream-50 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+        <div>
+          <h2 class="font-serif text-base sm:text-lg font-bold text-gold-300 flex items-center gap-2">
+            <i class="fa-solid fa-camera-retro"></i> Galería Oficial · La Isla 2026
+          </h2>
+          <p class="text-xs text-cream-200/85 mt-0.5">
+            Fotografías seleccionadas de nuestra ruta. Toca cualquier imagen para ampliarla o entrar en la ficha del belén.
+          </p>
+        </div>
+        <span id="gallery-count-badge" class="bg-gold-500 text-night-950 text-xs font-bold px-3 py-1 rounded-full shrink-0">
+          0 fotos
+        </span>
+      </div>
+      <div id="gallery-grid-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+
   </main>
 
   <!-- PIE DE PÁGINA -->
@@ -281,7 +302,7 @@
     </div>
   </footer>
 
-  <!-- MODAL DETALLE / ÁLBUM DE FOTOS / RETO DEL DETALLE -->
+  <!-- MODAL DETALLE / GALERÍA OFICIAL / ÁLBUM DE FOTOS / RETO DEL DETALLE -->
   <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-night-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-cream-50 w-full max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
       <div class="bg-gradient-to-r from-night-900 to-burgundy-900 text-white px-5 py-4 flex items-start justify-between gap-3">
@@ -337,6 +358,15 @@
     </div>
   </div>
 
+  <!-- LIGHTBOX VISOR DE FOTOS A PANTALLA COMPLETA -->
+  <div id="lightbox-modal" onclick="closeLightbox()" class="fixed inset-0 z-[60] hidden bg-night-950/95 backdrop-blur-sm flex flex-col items-center justify-center p-4">
+    <button onclick="closeLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg transition">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+    <img id="lightbox-img" src="" alt="Vista ampliada" onclick="event.stopPropagation()" class="max-w-full max-h-[78vh] rounded-2xl shadow-2xl border border-white/15 object-contain" />
+    <p id="lightbox-caption" onclick="event.stopPropagation()" class="mt-3 text-xs sm:text-sm text-cream-100 text-center max-w-md font-medium bg-night-900/80 px-4 py-2 rounded-full border border-white/10"></p>
+  </div>
+
   <!-- TOAST NOTIFICACIÓN -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
     <div class="bg-night-900 text-cream-50 border border-gold-500/40 px-4 py-2.5 rounded-full shadow-xl text-xs font-medium flex items-center gap-2">
@@ -353,6 +383,25 @@
     const SUPABASE_ANON_KEY = "sb_publishable_9lmaRRw35mPf8EZi8ffd5Q_5UFugNeP";
     const STORAGE_BUCKET = "fotos-belenes";
 
+    // Helper para vista previa elegante mientras subís vuestras fotos de la Nikon (ej: fotos/soledad-1.jpg)
+    function makeOfficialPreview(title, subtitle) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+        <defs>
+          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0f172a"/>
+            <stop offset="55%" stop-color="#4c0519"/>
+            <stop offset="100%" stop-color="#881337"/>
+          </linearGradient>
+        </defs>
+        <rect width="800" height="500" fill="url(#g)"/>
+        <circle cx="675" cy="95" r="90" fill="#facc15" fill-opacity="0.14"/>
+        <text x="50%" y="42%" dominant-baseline="middle" text-anchor="middle" fill="#fde047" font-family="Georgia, serif" font-size="30" font-weight="bold">${title}</text>
+        <text x="50%" y="53%" dominant-baseline="middle" text-anchor="middle" fill="#f8f4ea" font-family="sans-serif" font-size="19">${subtitle}</text>
+        <text x="50%" y="66%" dominant-baseline="middle" text-anchor="middle" fill="#cbd5e1" font-family="sans-serif" font-size="15">Sustituir por ruta de foto Nikon (ej: fotos/belen-1.jpg)</text>
+      </svg>`;
+      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+    }
+
     // =========================================================================
     // 1. DATOS DE LOS 24 BELENES DE SAN FERNANDO 2026 (COORDENADAS VERIFICADAS)
     // =========================================================================
@@ -366,6 +415,12 @@
         schedule: "18:00–21:00",
         note: "Casa de hermandad junto a la Iglesia Mayor",
         detailChallenge: "Observa los detalles del montaje de la Hermandad de la Soledad junto a la Iglesia Mayor.",
+        officialPhotos: [
+          {
+            url: makeOfficialPreview("Hdad. de la Soledad", "Vista general · Junto a la Iglesia Mayor"),
+            caption: "Vista general del montaje (Galería oficial)"
+          }
+        ],
         phone: null,
         lat: 36.465813,
         lng: -6.19616,
@@ -380,6 +435,7 @@
         schedule: "19:00–21:00",
         note: null,
         detailChallenge: "Busca algún guiño cofrade o detalle arquitectónico en piedra/barro de la escena.",
+        officialPhotos: [],
         phone: null,
         lat: 36.468479,
         lng: -6.193982,
@@ -394,6 +450,12 @@
         schedule: "Horario de culto/tarde",
         note: null,
         detailChallenge: "Fíjate en la iluminación cálida y los elementos tradicionales de la capilla.",
+        officialPhotos: [
+          {
+            url: makeOfficialPreview("Hdad. de la Vera Cruz", "Capilla Stmo. Cristo de la Vera Cruz"),
+            caption: "Panorámica del belén en la Capilla de la Vera Cruz"
+          }
+        ],
         phone: null,
         lat: 36.472327,
         lng: -6.197779,
@@ -408,6 +470,7 @@
         schedule: "L-D: 9:30–14:00 y 19:00–21:30",
         note: null,
         detailChallenge: "Encuentra un oficio tradicional (panadero, herrero o aguador) en el montaje.",
+        officialPhotos: [],
         phone: null,
         lat: 36.470972,
         lng: -6.200709,
@@ -422,6 +485,7 @@
         schedule: "19:00–21:00",
         note: null,
         detailChallenge: "Observa los contrastes de perspectiva y vegetación natural en el conjunto.",
+        officialPhotos: [],
         phone: null,
         lat: 36.46922,
         lng: -6.193783,
@@ -436,6 +500,7 @@
         schedule: "Viernes: 19:00–21:00",
         note: null,
         detailChallenge: "Busca algún detalle rociero o de marisma/camino integrado en el belén.",
+        officialPhotos: [],
         phone: null,
         lat: 36.480372,
         lng: -6.183312,
@@ -450,6 +515,7 @@
         schedule: "18:30–21:00",
         note: null,
         detailChallenge: "Localiza el misterio central y los detalles de luz que guían la mirada.",
+        officialPhotos: [],
         phone: null,
         lat: 36.471147,
         lng: -6.198109,
@@ -464,6 +530,7 @@
         schedule: "18:00–20:00 (14, 16, 17, 22, 23, 28, 29, 30 dic y 4 ene)",
         note: "Apertura en días señalados",
         detailChallenge: "Fíjate en los detalles artesanales de las figuras y el entorno del portal.",
+        officialPhotos: [],
         phone: null,
         lat: 36.46058,
         lng: -6.201305,
@@ -478,6 +545,7 @@
         schedule: "18:00–20:00",
         note: null,
         detailChallenge: "Busca la escena de los pastores con el rebaño y anota un detalle curioso.",
+        officialPhotos: [],
         phone: null,
         lat: 36.45052,
         lng: -6.206406,
@@ -494,6 +562,7 @@
         schedule: "Lunes y viernes: 19:00–21:00",
         note: null,
         detailChallenge: "Busca un rincón doméstico o escalera/pasadizo trabajado con especial esmero.",
+        officialPhotos: [],
         phone: null,
         lat: 36.465569,
         lng: -6.199568,
@@ -508,6 +577,7 @@
         schedule: "Cita telefónica",
         note: "Llamar previamente para concertar visita",
         detailChallenge: "Tras concertar cita, fotografía un detalle de acabado artesanal del conjunto.",
+        officialPhotos: [],
         phone: "658501857",
         lat: 36.458598,
         lng: -6.212432,
@@ -523,6 +593,7 @@
         schedule: "L-V: 17:00–19:00",
         note: null,
         detailChallenge: "Localiza algún elemento de albañilería, tinajas o enseres de la escena.",
+        officialPhotos: [],
         phone: null,
         lat: 36.467879,
         lng: -6.199507,
@@ -537,6 +608,7 @@
         schedule: "Lunes: 18:30–20:30 o cita telefónica",
         note: null,
         detailChallenge: "Busca un detalle de composición o iluminación que destaque en el plano general.",
+        officialPhotos: [],
         phone: "620169904",
         lat: 36.451636,
         lng: -6.20965,
@@ -552,6 +624,7 @@
         schedule: "Lunes y miércoles: 18:30–20:30 o cita telefónica",
         note: null,
         detailChallenge: "Observa los volúmenes del terreno y capta un primer plano de una figura.",
+        officialPhotos: [],
         phone: "644698575",
         lat: 36.476201,
         lng: -6.196269,
@@ -567,6 +640,7 @@
         schedule: "17:00–20:00 y cita telefónica",
         note: null,
         detailChallenge: "Busca un detalle secundario (animales, vasijas o fuente) que dé vida a la escena.",
+        officialPhotos: [],
         phone: "639815591",
         lat: 36.451109,
         lng: -6.208342,
@@ -582,6 +656,7 @@
         schedule: "Miércoles: 18:00–20:00",
         note: null,
         detailChallenge: "Fíjate en la ambientación del paisaje y retrata un rincón singular.",
+        officialPhotos: [],
         phone: null,
         lat: 36.472448,
         lng: -6.198562,
@@ -596,6 +671,7 @@
         schedule: "Lunes y martes: 18:00–19:00",
         note: null,
         detailChallenge: "Localiza algún detalle de textura o ambientación navideña en el montaje.",
+        officialPhotos: [],
         phone: null,
         lat: 36.467423,
         lng: -6.199921,
@@ -613,6 +689,7 @@
         schedule: "L-V: 9:00–13:30 y jueves: 17:00–20:00",
         note: null,
         detailChallenge: "Aprecia el trabajo comunitario y busca un detalle hecho a mano con cariño.",
+        officialPhotos: [],
         phone: null,
         lat: 36.460622,
         lng: -6.199836,
@@ -628,6 +705,12 @@
         schedule: "Horario comercial/tarde",
         note: null,
         detailChallenge: "Busca la gran escena principal y algún guiño a la historia o rincones de La Isla.",
+        officialPhotos: [
+          {
+            url: makeOfficialPreview("Belén Municipal", "Ayuntamiento · Plaza del Rey"),
+            caption: "Gran Belén Municipal de San Fernando (Galería oficial)"
+          }
+        ],
         phone: null,
         lat: 36.464971,
         lng: -6.198566,
@@ -643,6 +726,7 @@
         schedule: "18:30–20:30",
         note: null,
         detailChallenge: "Observa los detalles de la escenografía y capta un plano cercano del montaje.",
+        officialPhotos: [],
         phone: null,
         lat: 36.461932,
         lng: -6.200124,
@@ -658,6 +742,7 @@
         schedule: "Martes a sábado: 18:00–20:30",
         note: null,
         detailChallenge: "Busca algún detalle simbólico o de composición en el conjunto de la hermandad.",
+        officialPhotos: [],
         phone: null,
         lat: 36.461892,
         lng: -6.200151,
@@ -673,6 +758,12 @@
         schedule: "18:30–20:30",
         note: "Antigua pescadería del Mercado Central",
         detailChallenge: "Fíjate en la profundidad de campo y los detalles belenísticos en la antigua pescadería.",
+        officialPhotos: [
+          {
+            url: makeOfficialPreview("Asoc. El Redentor", "Antigua Pescadería · Mercado Central"),
+            caption: "Montaje de la Asociación de Belenistas El Redentor"
+          }
+        ],
         phone: null,
         lat: 36.465865,
         lng: -6.199661,
@@ -690,6 +781,12 @@
         schedule: "Horario de tarde",
         note: null,
         detailChallenge: "Busca un detalle de construcción o ambientación que te haya llamado la atención.",
+        officialPhotos: [
+          {
+            url: makeOfficialPreview("José Manuel Coto", "C. Florencia, 16 · Fuera de concurso"),
+            caption: "Detalle general del belén particular de José Manuel Coto"
+          }
+        ],
         phone: null,
         lat: 36.473097,
         lng: -6.197408,
@@ -705,6 +802,7 @@
         schedule: "Sábados: 18:00–20:00 o cita telefónica",
         note: null,
         detailChallenge: "Localiza un detalle característico del belén y anota su ubicación en la escena.",
+        officialPhotos: [],
         phone: "616300323",
         lat: 36.468833,
         lng: -6.192672,
@@ -840,7 +938,6 @@
       const elTotal = document.getElementById('visitas-totales');
       const elHoy = document.getElementById('visitas-hoy');
 
-      // Cuenta filas en Supabase (usa Content-Range; si el navegador no lo expone, cuenta las filas devueltas)
       async function contar(filtro = '') {
         const url = `${SUPABASE_URL}/rest/v1/visitas_belenes?select=fecha${filtro}`;
         const r = await fetch(url, { headers: supabaseHeaders({ 'Prefer': 'count=exact', 'Range-Unit': 'items', 'Range': '0-0' }) });
@@ -854,7 +951,6 @@
       }
 
       try {
-        // 1) Registrar la visita de este dispositivo (una por día)
         if (!sessionStorage.getItem(sessionKey)) {
           const ins = await fetch(`${SUPABASE_URL}/rest/v1/visitas_belenes?on_conflict=device_id,fecha`, {
             method: 'POST',
@@ -870,7 +966,6 @@
             console.warn('Contador de visitas: no se pudo registrar la visita', ins.status, await ins.text());
           }
         }
-        // 2) Leer los totales
         const [total, deHoy] = await Promise.all([contar(), contar(`&fecha=eq.${hoy}`)]);
         if (elTotal) elTotal.textContent = total;
         if (elHoy) elHoy.textContent = deHoy;
@@ -1228,7 +1323,7 @@
                   ${isVisited ? 'Visitado' : 'Marcar visto'}
                 </button>
                 <button onclick="openDetailModal(${belen.id})" class="py-1.5 px-2 rounded-lg text-[11px] font-bold bg-white border border-cream-200 text-night-900">
-                  Reto / Fotos
+                  Galería / Fotos
                 </button>
               </div>
               <a href="${mapsUrl}" target="_blank" rel="noopener" class="block text-center py-1.5 px-2 rounded-lg bg-night-900 text-gold-300 text-[11px] font-bold">
@@ -1436,9 +1531,10 @@
         const isVoted = state.userVoteId === belen.id;
         const totalVotes = getVotesForBelen(belen);
         const status = checkOpenStatus(belen);
+        const officialPhotos = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
         const approvedPhotos = getApprovedPhotosForBelen(belen.id);
         const draftPhotos = getDraftPhotosForBelen(belen.id);
-        const totalPhotoCount = approvedPhotos.length + draftPhotos.length;
+        const totalPhotoCount = officialPhotos.length + approvedPhotos.length + draftPhotos.length;
         const mapsUrl = getCoordinatesMapsUrl(belen);
 
         return `
@@ -1454,9 +1550,14 @@
                 <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${status.badgeClass}">
                   ${status.label}
                 </span>
+                ${officialPhotos.length > 0 ? `
+                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gold-100 text-night-900 border border-gold-300">
+                    <i class="fa-solid fa-star text-gold-600 mr-1"></i>Oficial (${officialPhotos.length})
+                  </span>
+                ` : ''}
                 ${approvedPhotos.length > 0 ? `
                   <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    <i class="fa-solid fa-images mr-1"></i>Galería (${approvedPhotos.length})
+                    <i class="fa-solid fa-images mr-1"></i>Reto (${approvedPhotos.length})
                   </span>
                 ` : ''}
               </div>
@@ -1466,6 +1567,16 @@
                 <span>${totalVotes}</span>
               </button>
             </div>
+
+            ${officialPhotos.length > 0 ? `
+              <div onclick="openDetailModal(${belen.id})" class="mb-2.5 relative rounded-xl overflow-hidden border border-cream-200 aspect-[16/9] bg-night-900 cursor-pointer group">
+                <img src="${typeof officialPhotos[0] === 'string' ? officialPhotos[0] : officialPhotos[0].url}" alt="${belen.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+                <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-night-950/90 via-night-950/40 to-transparent px-3 py-2 flex items-center justify-between gap-2 text-white">
+                  <span class="text-[11px] font-medium truncate">${typeof officialPhotos[0] === 'string' ? 'Galería oficial del belén' : (officialPhotos[0].caption || 'Galería oficial del belén')}</span>
+                  <span class="text-[10px] bg-gold-500 text-night-950 font-bold px-2 py-0.5 rounded-full shrink-0">Ver galería</span>
+                </div>
+              </div>
+            ` : ''}
 
             <h3 onclick="openDetailModal(${belen.id})" class="font-serif font-bold text-base sm:text-lg text-night-900 leading-snug cursor-pointer hover:text-burgundy-800">
               ${belen.name}
@@ -1522,7 +1633,7 @@
 
               <button onclick="openDetailModal(${belen.id})" class="py-2 px-3 rounded-xl bg-burgundy-50 hover:bg-burgundy-100 text-burgundy-800 border border-burgundy-200 text-xs font-semibold flex items-center gap-1.5 transition">
                 <i class="fa-solid fa-camera"></i>
-                <span>${totalPhotoCount > 0 ? `Fotos (${totalPhotoCount})` : 'Reto / Fotos'}</span>
+                <span>${totalPhotoCount > 0 ? `Fotos (${totalPhotoCount})` : 'Galería / Fotos'}</span>
               </button>
             </div>
           </article>
@@ -1564,21 +1675,92 @@
       state.activeView = view;
       const mapView = document.getElementById('view-map');
       const listView = document.getElementById('view-list');
+      const galleryView = document.getElementById('view-gallery');
       const tabMap = document.getElementById('tab-map');
       const tabList = document.getElementById('tab-list');
+      const tabGallery = document.getElementById('tab-gallery');
+
+      const activeClass = "py-2 px-2 sm:px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition bg-cream-50 text-burgundy-800 shadow";
+      const inactiveClass = "py-2 px-2 sm:px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-cream-200 hover:text-white";
+
+      mapView.classList.toggle('hidden', view !== 'map');
+      listView.classList.toggle('hidden', view !== 'list');
+      if (galleryView) galleryView.classList.toggle('hidden', view !== 'gallery');
+
+      tabMap.className = view === 'map' ? activeClass : inactiveClass;
+      tabList.className = view === 'list' ? activeClass : inactiveClass;
+      if (tabGallery) tabGallery.className = view === 'gallery' ? activeClass : inactiveClass;
 
       if (view === 'map') {
-        mapView.classList.remove('hidden');
-        listView.classList.add('hidden');
-        tabMap.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition bg-cream-50 text-burgundy-800 shadow";
-        tabList.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition text-cream-200 hover:text-white";
         setTimeout(() => { fitMapHeight(); if (map) map.invalidateSize(); }, 80);
-      } else {
-        mapView.classList.add('hidden');
-        listView.classList.remove('hidden');
-        tabList.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition bg-cream-50 text-burgundy-800 shadow";
-        tabMap.className = "py-2 px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 transition text-cream-200 hover:text-white";
+      } else if (view === 'gallery') {
+        renderGalleryView();
       }
+    }
+
+    function renderGalleryView() {
+      const container = document.getElementById('gallery-grid-container');
+      const badge = document.getElementById('gallery-count-badge');
+      if (!container) return;
+
+      const filteredBelenes = getFilteredBelenes();
+      const galleryItems = [];
+
+      filteredBelenes.forEach(belen => {
+        const official = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
+        official.forEach((photo, idx) => {
+          const url = typeof photo === 'string' ? photo : photo.url;
+          const caption = typeof photo === 'string' ? `Vista ${idx + 1}` : (photo.caption || `Vista ${idx + 1}`);
+          galleryItems.push({ belen, url, caption, type: 'Oficial' });
+        });
+      });
+
+      if (badge) {
+        badge.textContent = `${galleryItems.length} ${galleryItems.length === 1 ? 'foto' : 'fotos'}`;
+      }
+
+      if (galleryItems.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white border border-cream-200 rounded-2xl p-8 text-center space-y-2">
+            <i class="fa-solid fa-images text-2xl text-gold-500"></i>
+            <p class="font-serif font-bold text-base text-night-900">No hay fotos oficiales con este filtro</p>
+            <p class="text-xs text-slate-500">Prueba a seleccionar "Todos" o limpia el buscador para ver toda la galería.</p>
+            <button onclick="resetFilters()" class="mt-2 px-4 py-2 bg-burgundy-800 text-white rounded-xl text-xs font-semibold">Ver toda la galería</button>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = galleryItems.map(item => `
+        <article class="bg-white border border-cream-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition flex flex-col">
+          <div onclick="openLightbox('${item.url.replace(/'/g, "\\'")}', '${(item.belen.name + ' — ' + item.caption).replace(/'/g, "\\'")}')" class="relative aspect-[16/10] bg-night-900 cursor-pointer group overflow-hidden">
+            <img src="${item.url}" alt="${item.belen.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+            <span class="absolute top-2.5 left-2.5 bg-night-950/80 text-gold-300 border border-gold-400/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+              #${item.belen.id} · ${item.belen.category}
+            </span>
+            <span class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-night-950/75 text-white flex items-center justify-center text-xs">
+              <i class="fa-solid fa-expand"></i>
+            </span>
+          </div>
+          <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
+            <div>
+              <h3 onclick="openDetailModal(${item.belen.id})" class="font-serif font-bold text-sm sm:text-base text-night-900 hover:text-burgundy-800 cursor-pointer leading-snug">
+                ${item.belen.name}
+              </h3>
+              <p class="text-xs text-slate-600 mt-0.5">${item.caption}</p>
+              <p class="text-[11px] text-slate-500 mt-1"><i class="fa-solid fa-location-dot text-burgundy-700 mr-1"></i>${item.belen.address}</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-cream-200">
+              <button onclick="openDetailModal(${item.belen.id})" class="py-1.5 px-2.5 rounded-xl bg-burgundy-50 hover:bg-burgundy-100 text-burgundy-800 border border-burgundy-200 text-xs font-semibold transition">
+                Ver ficha / Reto
+              </button>
+              <button onclick="focusOnMap(${item.belen.id})" class="py-1.5 px-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-night-900 border border-cream-200 text-xs font-semibold transition">
+                <i class="fa-solid fa-map-pin text-burgundy-700 mr-1"></i>Ver en mapa
+              </button>
+            </div>
+          </div>
+        </article>
+      `).join('');
     }
 
     function focusOnMap(id) {
@@ -1631,8 +1813,26 @@
     }
 
     // =========================================================================
-    // 7. MODAL DE FICHA DETALLADA, RETO, GALERÍA PÚBLICA Y ENVÍO A MODERACIÓN
+    // 7. MODAL DE FICHA DETALLADA, GALERÍA OFICIAL, RETO Y ENVÍO A MODERACIÓN
     // =========================================================================
+    function openLightbox(src, caption = '') {
+      const modal = document.getElementById('lightbox-modal');
+      const img = document.getElementById('lightbox-img');
+      const cap = document.getElementById('lightbox-caption');
+      if (!modal || !img) return;
+      img.src = src;
+      if (cap) {
+        cap.textContent = caption || '';
+        cap.classList.toggle('hidden', !caption);
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeLightbox() {
+      const modal = document.getElementById('lightbox-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
     function openDetailModal(id) {
       state.activeModalId = id;
       const belen = BELENES_DATA.find(b => b.id === id);
@@ -1642,6 +1842,7 @@
       const isVoted = state.userVoteId === belen.id;
       const totalVotes = getVotesForBelen(belen);
       const status = checkOpenStatus(belen);
+      const officialPhotos = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
       const approvedPhotos = getApprovedPhotosForBelen(belen.id);
       const draftPhotos = getDraftPhotosForBelen(belen.id);
       const mapsUrl = getCoordinatesMapsUrl(belen);
@@ -1676,23 +1877,6 @@
           ` : ''}
         </div>
 
-        <div class="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-3.5 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
-              <i class="fa-solid fa-magnifying-glass-plus text-amber-700"></i> Reto del Detalle
-            </span>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950">
-              ${approvedPhotos.length} ${approvedPhotos.length === 1 ? 'foto publicada' : 'fotos publicadas'}
-            </span>
-          </div>
-          <p class="text-xs text-amber-950 leading-relaxed">
-            ${belen.detailChallenge || 'Busca un detalle especial del montaje y compártelo.'}
-          </p>
-          <p class="text-[11px] text-amber-900/80">
-            * Pide siempre permiso antes de fotografiar. Las fotos enviadas pasan por revisión de barrerajuan antes de verse en público.
-          </p>
-        </div>
-
         <div class="grid grid-cols-3 gap-2">
           <button onclick="toggleVisited(${belen.id})" class="py-2.5 px-2 rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-1 transition ${
             isVisited ? 'bg-emerald-600 text-white' : 'bg-white border border-cream-200 text-night-900 hover:bg-emerald-50'
@@ -1714,21 +1898,76 @@
           </a>
         </div>
 
-        <!-- GALERÍA PÚBLICA DE FOTOS APROBADAS -->
+        <!-- GALERÍA OFICIAL FIJA (FOTOS DE LA GUÍA / NIKON) -->
+        <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="font-serif font-bold text-sm text-night-900 flex items-center gap-1.5">
+                <i class="fa-solid fa-star text-gold-600"></i> Galería Oficial del Belén
+              </h3>
+              <p class="text-[11px] text-slate-500">Imágenes fijas seleccionadas para visitar desde casa</p>
+            </div>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-cream-100 text-burgundy-800 border border-cream-200">
+              ${officialPhotos.length} ${officialPhotos.length === 1 ? 'foto' : 'fotos'}
+            </span>
+          </div>
+
+          ${officialPhotos.length > 0 ? `
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${officialPhotos.map((photo, idx) => {
+                const imgUrl = typeof photo === 'string' ? photo : photo.url;
+                const imgCaption = typeof photo === 'string' ? `${belen.name} · Foto ${idx + 1}` : (photo.caption || belen.name);
+                return `
+                  <figure onclick="openLightbox('${imgUrl.replace(/'/g, "\\'")}', '${imgCaption.replace(/'/g, "\\'")}')" class="relative rounded-xl overflow-hidden border border-cream-200 aspect-[16/10] bg-night-900 cursor-pointer group">
+                    <img src="${imgUrl}" alt="${imgCaption}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+                    <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-night-950/90 to-transparent p-2 flex items-center justify-between gap-1 text-white">
+                      <span class="text-[10px] truncate">${imgCaption}</span>
+                      <i class="fa-solid fa-expand text-[10px] text-gold-400 shrink-0"></i>
+                    </figcaption>
+                  </figure>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="bg-cream-50 border border-dashed border-cream-200 rounded-xl p-3 text-center text-[11px] text-slate-500">
+              Próximamente añadiremos las fotos oficiales de nuestra visita a este belén.
+            </div>
+          `}
+        </div>
+
+        <!-- RETO DEL DETALLE -->
+        <div class="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-3.5 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
+              <i class="fa-solid fa-magnifying-glass-plus text-amber-700"></i> Reto del Detalle
+            </span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-950">
+              ${approvedPhotos.length} ${approvedPhotos.length === 1 ? 'foto del reto' : 'fotos del reto'}
+            </span>
+          </div>
+          <p class="text-xs text-amber-950 leading-relaxed">
+            ${belen.detailChallenge || 'Busca un detalle especial del montaje y compártelo.'}
+          </p>
+          <p class="text-[11px] text-amber-900/80">
+            * Pide siempre permiso antes de fotografiar. Las fotos enviadas pasan por revisión de barrerajuan antes de verse en público.
+          </p>
+        </div>
+
+        <!-- GALERÍA PÚBLICA DE FOTOS APROBADAS DEL RETO -->
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between">
-            <h3 class="font-serif font-bold text-sm text-night-900">Galería aprobada</h3>
+            <h3 class="font-serif font-bold text-sm text-night-900">Fotos del reto aprobadas</h3>
             <span class="text-[11px] text-slate-500">${approvedPhotos.length} visibles</span>
           </div>
           ${approvedPhotos.length === 0 ? `
             <p class="text-xs text-slate-500 bg-cream-50 border border-cream-200 rounded-xl p-3 text-center">
-              Aún no hay fotos aprobadas para este belén. ¡Sube la primera y se publicará tras revisarla!
+              Aún no hay fotos del reto aprobadas para este belén. ¡Sube la primera y se publicará tras revisarla!
             </p>
           ` : `
             <div class="grid grid-cols-2 gap-2.5">
               ${approvedPhotos.map(photo => `
-                <figure class="rounded-xl overflow-hidden border border-cream-200 bg-cream-50">
-                  <img src="${photo.image_url}" alt="Foto aprobada de ${belen.name}" class="w-full aspect-4/3 object-cover" loading="lazy" />
+                <figure onclick="openLightbox('${photo.image_url.replace(/'/g, "\\'")}', '${(photo.comentario || belen.name).replace(/'/g, "\\'")}')" class="rounded-xl overflow-hidden border border-cream-200 bg-cream-50 cursor-pointer group">
+                  <img src="${photo.image_url}" alt="Foto aprobada de ${belen.name}" class="w-full aspect-4/3 object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
                   ${photo.comentario ? `<figcaption class="p-2 text-[11px] text-slate-700 leading-snug">${photo.comentario}</figcaption>` : ''}
                 </figure>
               `).join('')}
@@ -1740,7 +1979,7 @@
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-3">
           <div class="flex items-center justify-between gap-2">
             <div>
-              <h3 class="font-serif font-bold text-sm text-night-900">Subir foto a revisión</h3>
+              <h3 class="font-serif font-bold text-sm text-night-900">Subir foto del reto a revisión</h3>
               <p class="text-[11px] text-slate-500">Queda oculta hasta que se apruebe (filtro anti-spam y contexto)</p>
             </div>
             <label class="cursor-pointer ${state.isUploadingPhoto ? 'bg-slate-400 pointer-events-none' : 'bg-burgundy-800 hover:bg-burgundy-700 active:scale-95'} text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition shadow-xs shrink-0">
@@ -1927,9 +2166,9 @@
 
       body.innerHTML = `
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2">
-          <p class="font-bold text-night-900">Moderación de fotos en Supabase</p>
+          <p class="font-bold text-night-900">Moderación de fotos en Supabase y Galería Oficial</p>
           <p class="text-slate-600 leading-relaxed">
-            Las fotos subidas por visitantes entran en <code class="bg-cream-100 px-1.5 py-0.5 rounded">fotos_belenes</code> con <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = false</code>. En Supabase → <strong>Table Editor → fotos_belenes</strong> puedes marcar <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = true</code> para publicarlas o borrar las que no correspondan.
+            Las fotos subidas por visitantes entran en <code class="bg-cream-100 px-1.5 py-0.5 rounded">fotos_belenes</code> con <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = false</code>. En Supabase → <strong>Table Editor → fotos_belenes</strong> puedes marcar <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = true</code>. Para fotos oficiales fijas de la Nikon, edita el array <code class="bg-cream-100 px-1.5 py-0.5 rounded">officialPhotos</code> de cada belén.
           </p>
           <div class="flex flex-wrap gap-2 pt-1">
             <button onclick="copyCatalogJson()" class="px-3 py-1.5 rounded-xl bg-night-900 text-white font-semibold hover:bg-night-800 transition">
@@ -2043,6 +2282,7 @@
       renderFilterChips();
       renderMarkers();
       renderListView();
+      renderGalleryView();
       if (state.activeModalId !== null) {
         openDetailModal(state.activeModalId);
       }
