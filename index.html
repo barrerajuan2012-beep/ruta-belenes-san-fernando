@@ -270,7 +270,7 @@
       <div class="bg-gradient-to-r from-night-900 to-burgundy-900 text-cream-50 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
         <div>
           <h2 class="font-serif text-base sm:text-lg font-bold text-gold-300 flex items-center gap-2">
-            <i class="fa-solid fa-camera-retro"></i> Galería Oficial · La Isla 2026
+            <i class="fa-solid fa-camera-retro"></i> Galería · La Isla 2026
           </h2>
           <p class="text-xs text-cream-200/85 mt-0.5">
             Fotografías seleccionadas de nuestra ruta. Toca cualquier imagen para ampliarla o entrar en la ficha del belén.
@@ -390,25 +390,6 @@
     const SUPABASE_ANON_KEY = "sb_publishable_9lmaRRw35mPf8EZi8ffd5Q_5UFugNeP";
     const STORAGE_BUCKET = "fotos-belenes";
     const EDGE_VALIDATOR_FN = "validar-foto-belen";
-    // Helper para vista previa elegante mientras subís vuestras fotos de la Nikon (ej: fotos/soledad-1.jpg)
-    function makeOfficialPreview(title, subtitle) {
-      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
-        <defs>
-          <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#0f172a"/>
-            <stop offset="55%" stop-color="#4c0519"/>
-            <stop offset="100%" stop-color="#881337"/>
-          </linearGradient>
-        </defs>
-        <rect width="800" height="500" fill="url(#g)"/>
-        <circle cx="675" cy="95" r="90" fill="#facc15" fill-opacity="0.14"/>
-        <text x="50%" y="42%" dominant-baseline="middle" text-anchor="middle" fill="#fde047" font-family="Georgia, serif" font-size="30" font-weight="bold">${title}</text>
-        <text x="50%" y="53%" dominant-baseline="middle" text-anchor="middle" fill="#f8f4ea" font-family="sans-serif" font-size="19">${subtitle}</text>
-        <text x="50%" y="66%" dominant-baseline="middle" text-anchor="middle" fill="#cbd5e1" font-family="sans-serif" font-size="15">Sustituir por ruta de foto Nikon (ej: fotos/belen-1.jpg)</text>
-      </svg>`;
-      return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-    }
-
     // =========================================================================
     // 1. DATOS DE LOS 24 BELENES DE SAN FERNANDO 2026 (COORDENADAS VERIFICADAS)
     // =========================================================================
@@ -422,12 +403,7 @@
         schedule: "18:00–21:00",
         note: "Casa de hermandad junto a la Iglesia Mayor",
         detailChallenge: "Observa los detalles del montaje de la Hermandad de la Soledad junto a la Iglesia Mayor.",
-        officialPhotos: [
-          {
-            url: makeOfficialPreview("Hdad. de la Soledad", "Vista general · Junto a la Iglesia Mayor"),
-            caption: "Vista general del montaje (Galería oficial)"
-          }
-        ],
+        officialPhotos: [],
         phone: null,
         lat: 36.465813,
         lng: -6.19616,
@@ -457,12 +433,7 @@
         schedule: "Horario de culto/tarde",
         note: null,
         detailChallenge: "Fíjate en la iluminación cálida y los elementos tradicionales de la capilla.",
-        officialPhotos: [
-          {
-            url: makeOfficialPreview("Hdad. de la Vera Cruz", "Capilla Stmo. Cristo de la Vera Cruz"),
-            caption: "Panorámica del belén en la Capilla de la Vera Cruz"
-          }
-        ],
+        officialPhotos: [],
         phone: null,
         lat: 36.472327,
         lng: -6.197779,
@@ -712,12 +683,7 @@
         schedule: "Horario comercial/tarde",
         note: null,
         detailChallenge: "Busca la gran escena principal y algún guiño a la historia o rincones de La Isla.",
-        officialPhotos: [
-          {
-            url: makeOfficialPreview("Belén Municipal", "Ayuntamiento · Plaza del Rey"),
-            caption: "Gran Belén Municipal de San Fernando (Galería oficial)"
-          }
-        ],
+        officialPhotos: [],
         phone: null,
         lat: 36.464971,
         lng: -6.198566,
@@ -765,12 +731,7 @@
         schedule: "18:30–20:30",
         note: "Antigua pescadería del Mercado Central",
         detailChallenge: "Fíjate en la profundidad de campo y los detalles belenísticos en la antigua pescadería.",
-        officialPhotos: [
-          {
-            url: makeOfficialPreview("Asoc. El Redentor", "Antigua Pescadería · Mercado Central"),
-            caption: "Montaje de la Asociación de Belenistas El Redentor"
-          }
-        ],
+        officialPhotos: [],
         phone: null,
         lat: 36.465865,
         lng: -6.199661,
@@ -788,12 +749,7 @@
         schedule: "Horario de tarde",
         note: null,
         detailChallenge: "Busca un detalle de construcción o ambientación que te haya llamado la atención.",
-        officialPhotos: [
-          {
-            url: makeOfficialPreview("José Manuel Coto", "C. Florencia, 16 · Fuera de concurso"),
-            caption: "Detalle general del belén particular de José Manuel Coto"
-          }
-        ],
+        officialPhotos: [],
         phone: null,
         lat: 36.473097,
         lng: -6.197408,
@@ -1636,7 +1592,7 @@
                 </span>
                 ${officialPhotos.length > 0 ? `
                   <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gold-100 text-night-900 border border-gold-300">
-                    <i class="fa-solid fa-star text-gold-600 mr-1"></i>Oficial (${officialPhotos.length})
+                    <i class="fa-solid fa-star text-gold-600 mr-1"></i>Fotos (${officialPhotos.length})
                   </span>
                 ` : ''}
                 ${approvedPhotos.length > 0 ? `
@@ -1656,7 +1612,7 @@
               <div onclick="openDetailModal(${belen.id})" class="mb-2.5 relative rounded-xl overflow-hidden border border-cream-200 aspect-[16/9] bg-night-900 cursor-pointer group">
                 <img src="${typeof officialPhotos[0] === 'string' ? officialPhotos[0] : officialPhotos[0].url}" alt="${belen.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
                 <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-night-950/90 via-night-950/40 to-transparent px-3 py-2 flex items-center justify-between gap-2 text-white">
-                  <span class="text-[11px] font-medium truncate">${typeof officialPhotos[0] === 'string' ? 'Galería oficial del belén' : (officialPhotos[0].caption || 'Galería oficial del belén')}</span>
+                  <span class="text-[11px] font-medium truncate">${typeof officialPhotos[0] === 'string' ? 'Galería del belén' : (officialPhotos[0].caption || 'Galería del belén')}</span>
                   <span class="text-[10px] bg-gold-500 text-night-950 font-bold px-2 py-0.5 rounded-full shrink-0">Ver galería</span>
                 </div>
               </div>
@@ -1802,7 +1758,7 @@
         approved.forEach((photo, idx) => {
           const rawComment = photo.comentario || '';
           const isMarkedOfficial = rawComment.startsWith('[OFICIAL]');
-          const cleanCaption = rawComment.replace(/^\[OFICIAL\]\s*/i, '') || `Foto verificada #${idx + 1}`;
+          const cleanCaption = rawComment.replace(/^\[OFICIAL\]\s*/i, '') || `Foto de la ruta${approved.length > 1 ? ' #' + (idx + 1) : ''}`;
           galleryItems.push({
             belen,
             url: photo.image_url,
@@ -1820,7 +1776,7 @@
         container.innerHTML = `
           <div class="col-span-full bg-white border border-cream-200 rounded-2xl p-8 text-center space-y-2">
             <i class="fa-solid fa-images text-2xl text-gold-500"></i>
-            <p class="font-serif font-bold text-base text-night-900">No hay fotos oficiales con este filtro</p>
+            <p class="font-serif font-bold text-base text-night-900">No hay fotos con este filtro</p>
             <p class="text-xs text-slate-500">Prueba a seleccionar "Todos" o limpia el buscador para ver toda la galería.</p>
             <button onclick="resetFilters()" class="mt-2 px-4 py-2 bg-burgundy-800 text-white rounded-xl text-xs font-semibold">Ver toda la galería</button>
           </div>
@@ -1995,12 +1951,12 @@
           </a>
         </div>
 
-        <!-- GALERÍA OFICIAL FIJA (FOTOS DE LA GUÍA / NIKON) -->
+        ${officialPhotos.length > 0 ? `
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
               <h3 class="font-serif font-bold text-sm text-night-900 flex items-center gap-1.5">
-                <i class="fa-solid fa-star text-gold-600"></i> Galería Oficial del Belén
+                <i class="fa-solid fa-star text-gold-600"></i> Galería del belén
               </h3>
               <p class="text-[11px] text-slate-500">Imágenes fijas seleccionadas para visitar desde casa</p>
             </div>
@@ -2025,12 +1981,9 @@
                 `;
               }).join('')}
             </div>
-          ` : `
-            <div class="bg-cream-50 border border-dashed border-cream-200 rounded-xl p-3 text-center text-[11px] text-slate-500">
-              Próximamente añadiremos las fotos oficiales de nuestra visita a este belén.
-            </div>
-          `}
+          ` : ''}
         </div>
+        ` : ''}
 
         <!-- RETO DEL DETALLE -->
         <div class="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-3.5 space-y-1.5">
@@ -2258,7 +2211,7 @@
 
       body.innerHTML = `
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2">
-          <p class="font-bold text-night-900">Moderación de fotos en Supabase y Galería Oficial</p>
+          <p class="font-bold text-night-900">Moderación de fotos en Supabase y galería</p>
           <p class="text-slate-600 leading-relaxed">
             Las fotos subidas por visitantes entran en <code class="bg-cream-100 px-1.5 py-0.5 rounded">fotos_belenes</code> con <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = false</code>. En Supabase → <strong>Table Editor → fotos_belenes</strong> puedes marcar <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = true</code>. Para fotos fijas de la galería, edita el array <code class="bg-cream-100 px-1.5 py-0.5 rounded">officialPhotos</code> de cada belén.
           </p>
