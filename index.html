@@ -1118,6 +1118,29 @@
       return getApprovedPhotosForBelen(belenId).filter(ph => !GALLERY_TAG.test(ph.comentario || ''));
     }
 
+    // Escapa texto de usuarios antes de pintarlo en la página (evita que un comentario inserte código)
+    function escapeHtml(v) {
+      return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    // Argumentos seguros para onclick="openLightbox(...)"
+    function lightboxArgs(url, caption) {
+      return escapeHtml(JSON.stringify(String(url ?? ''))) + ', ' + escapeHtml(JSON.stringify(String(caption ?? '')));
+    }
+
+    // Todas las fotos de un belén: primero las de la galería (principal) y después las de los visitantes
+    function getAllPhotosForBelen(belen) {
+      const out = [];
+      getOfficialPhotosForBelen(belen).forEach((p, i) => {
+        const url = typeof p === 'string' ? p : p.url;
+        const caption = typeof p === 'string' ? `Vista ${i + 1}` : (p.caption || `Vista ${i + 1}`);
+        out.push({ url, caption, visitor: false });
+      });
+      getRetoPhotosForBelen(belen.id).forEach(ph => {
+        out.push({ url: ph.image_url, caption: ph.comentario ? ph.comentario : 'Foto de un visitante', visitor: true });
+      });
+      return out;
+    }
+
     function getDraftPhotosForBelen(belenId) {
       return state.localDraftPhotosByBelen[belenId] || [];
     }
@@ -1922,22 +1945,19 @@
       const badge = document.getElementById('gallery-count-badge');
       if (!container) return;
 
-      const filteredBelenes = getFilteredBelenes();
-      const galleryItems = [];
-
-      filteredBelenes.forEach(belen => {
-        getOfficialPhotosForBelen(belen).forEach((photo, idx) => {
-          const url = typeof photo === 'string' ? photo : photo.url;
-          const caption = typeof photo === 'string' ? `Vista ${idx + 1}` : (photo.caption || `Vista ${idx + 1}`);
-          galleryItems.push({ belen, url, caption, type: 'Galería' });
-        });
+      const cards = [];
+      getFilteredBelenes().forEach(belen => {
+        const photos = getAllPhotosForBelen(belen);
+        if (photos.length > 0) cards.push({ belen, photos });
       });
+      galleryCards = cards;
 
+      const totalPhotos = cards.reduce((n, c) => n + c.photos.length, 0);
       if (badge) {
-        badge.textContent = `${galleryItems.length} ${galleryItems.length === 1 ? 'foto' : 'fotos'}`;
+        badge.textContent = `${cards.length} ${cards.length === 1 ? 'belén' : 'belenes'} · ${totalPhotos} ${totalPhotos === 1 ? 'foto' : 'fotos'}`;
       }
 
-      if (galleryItems.length === 0) {
+      if (cards.length === 0) {
         container.innerHTML = `
           <div class="col-span-full bg-white border border-cream-200 rounded-2xl p-8 text-center space-y-2">
             <i class="fa-solid fa-images text-2xl text-gold-500"></i>
@@ -1949,37 +1969,45 @@
         return;
       }
 
-      galleryLightboxItems = galleryItems.map(it => ({ url: it.url, caption: it.belen.name + ' — ' + it.caption }));
-      container.innerHTML = galleryItems.map((item, galleryIdx) => `
+      container.innerHTML = cards.map((card, idx) => {
+        const { belen, photos } = card;
+        const cover = photos[0];
+        const coverCaption = cover.visitor ? 'Foto de un visitante' : cover.caption;
+        return `
         <article class="bg-white border border-cream-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition flex flex-col">
-          <div onclick="openGalleryLightbox(${galleryIdx})" class="relative aspect-[16/10] bg-night-900 cursor-pointer group overflow-hidden">
-            <img src="${item.url}" alt="${item.belen.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+          <div onclick="openBelenGallery(${idx})" class="relative aspect-[16/10] bg-night-900 cursor-pointer group overflow-hidden">
+            <img src="${escapeHtml(cover.url)}" alt="${escapeHtml(belen.name)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
             <span class="absolute top-2.5 left-2.5 bg-night-950/80 text-gold-300 border border-gold-400/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
-              #${item.belen.id} · ${item.belen.category}
+              #${belen.id} · ${belen.category}
             </span>
+            ${photos.length > 1 ? `
+              <span class="absolute bottom-2.5 left-2.5 bg-night-950/80 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1">
+                <i class="fa-solid fa-images text-gold-400"></i>${photos.length} fotos
+              </span>
+            ` : ''}
             <span class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-night-950/75 text-white flex items-center justify-center text-xs">
               <i class="fa-solid fa-expand"></i>
             </span>
           </div>
           <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
             <div>
-              <h3 onclick="openDetailModal(${item.belen.id})" class="font-serif font-bold text-sm sm:text-base text-night-900 hover:text-burgundy-800 cursor-pointer leading-snug">
-                ${item.belen.name}
+              <h3 onclick="openDetailModal(${belen.id})" class="font-serif font-bold text-sm sm:text-base text-night-900 hover:text-burgundy-800 cursor-pointer leading-snug">
+                ${belen.name}
               </h3>
-              <p class="text-xs text-slate-600 mt-0.5">${item.caption}</p>
-              <p class="text-[11px] text-slate-500 mt-1"><i class="fa-solid fa-location-dot text-burgundy-700 mr-1"></i>${item.belen.address}</p>
+              <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(coverCaption)}</p>
+              <p class="text-[11px] text-slate-500 mt-1"><i class="fa-solid fa-location-dot text-burgundy-700 mr-1"></i>${belen.address}</p>
             </div>
             <div class="grid grid-cols-2 gap-2 pt-2 border-t border-cream-200">
-              <button onclick="openDetailModal(${item.belen.id})" class="py-1.5 px-2.5 rounded-xl bg-burgundy-50 hover:bg-burgundy-100 text-burgundy-800 border border-burgundy-200 text-xs font-semibold transition">
+              <button onclick="openDetailModal(${belen.id})" class="py-1.5 px-2.5 rounded-xl bg-burgundy-50 hover:bg-burgundy-100 text-burgundy-800 border border-burgundy-200 text-xs font-semibold transition">
                 Ver ficha / Reto
               </button>
-              <button onclick="focusOnMap(${item.belen.id})" class="py-1.5 px-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-night-900 border border-cream-200 text-xs font-semibold transition">
+              <button onclick="focusOnMap(${belen.id})" class="py-1.5 px-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-night-900 border border-cream-200 text-xs font-semibold transition">
                 <i class="fa-solid fa-map-pin text-burgundy-700 mr-1"></i>Ver en mapa
               </button>
             </div>
           </div>
-        </article>
-      `).join('');
+        </article>`;
+      }).join('');
     }
 
     function focusOnMap(id) {
@@ -2036,7 +2064,7 @@
     // =========================================================================
     let lightboxGallery = [];
     let lightboxIndex = 0;
-    let galleryLightboxItems = [];
+    let galleryCards = [];
 
     function renderLightboxFrame() {
       const img = document.getElementById('lightbox-img');
@@ -2066,10 +2094,16 @@
       renderLightboxFrame();
     }
 
-    function openGalleryLightbox(idx) {
-      if (!galleryLightboxItems.length) return;
-      lightboxGallery = galleryLightboxItems;
-      lightboxIndex = Math.max(0, Math.min(idx, galleryLightboxItems.length - 1));
+    function openBelenGallery(idx) {
+      const card = galleryCards[idx];
+      if (!card) return;
+      lightboxGallery = card.photos.map(ph => ({
+        url: ph.url,
+        caption: ph.visitor
+          ? `${card.belen.name} — Foto de un visitante${ph.caption && ph.caption !== 'Foto de un visitante' ? ': ' + ph.caption : ''}`
+          : `${card.belen.name} — ${ph.caption}`
+      }));
+      lightboxIndex = 0;
       renderLightboxFrame();
       document.getElementById('lightbox-modal').classList.remove('hidden');
     }
@@ -2181,10 +2215,10 @@
                 const imgUrl = typeof photo === 'string' ? photo : photo.url;
                 const imgCaption = typeof photo === 'string' ? `${belen.name} · Foto ${idx + 1}` : (photo.caption || belen.name);
                 return `
-                  <figure onclick="openLightbox('${imgUrl.replace(/'/g, "\\'")}', '${imgCaption.replace(/'/g, "\\'")}')" class="relative rounded-xl overflow-hidden border border-cream-200 aspect-[16/10] bg-night-900 cursor-pointer group">
-                    <img src="${imgUrl}" alt="${imgCaption}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+                  <figure onclick="openLightbox(${lightboxArgs(imgUrl, imgCaption)})" class="relative rounded-xl overflow-hidden border border-cream-200 aspect-[16/10] bg-night-900 cursor-pointer group">
+                    <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(imgCaption)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
                     <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-night-950/90 to-transparent p-2 flex items-center justify-between gap-1 text-white">
-                      <span class="text-[10px] truncate">${imgCaption}</span>
+                      <span class="text-[10px] truncate">${escapeHtml(imgCaption)}</span>
                       <i class="fa-solid fa-expand text-[10px] text-gold-400 shrink-0"></i>
                     </figcaption>
                   </figure>
@@ -2209,7 +2243,7 @@
             ${belen.detailChallenge || 'Busca un detalle especial del montaje y compártelo.'}
           </p>
           <p class="text-[11px] text-amber-900/80">
-            * Pide siempre permiso antes de fotografiar. Las fotos enviadas pasan por revisión de barrerajuan antes de verse en público.
+            * Pide siempre permiso antes de fotografiar. Las fotos enviadas pasan por un filtro automático antes de publicarse.
           </p>
         </div>
 
@@ -2221,14 +2255,14 @@
           </div>
           ${approvedPhotos.length === 0 ? `
             <p class="text-xs text-slate-500 bg-cream-50 border border-cream-200 rounded-xl p-3 text-center">
-              Aún no hay fotos del reto aprobadas para este belén. ¡Sube la primera y se publicará tras revisarla!
+              Aún no hay fotos del reto aprobadas para este belén. ¡Sube la primera!
             </p>
           ` : `
             <div class="grid grid-cols-2 gap-2.5">
               ${approvedPhotos.map(photo => `
-                <figure onclick="openLightbox('${photo.image_url.replace(/'/g, "\\'")}', '${(photo.comentario || belen.name).replace(/'/g, "\\'")}')" class="rounded-xl overflow-hidden border border-cream-200 bg-cream-50 cursor-pointer group">
-                  <img src="${photo.image_url}" alt="Foto aprobada de ${belen.name}" class="w-full aspect-4/3 object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
-                  ${photo.comentario ? `<figcaption class="p-2 text-[11px] text-slate-700 leading-snug">${photo.comentario}</figcaption>` : ''}
+                <figure onclick="openLightbox(${lightboxArgs(photo.image_url, photo.comentario || belen.name)})" class="rounded-xl overflow-hidden border border-cream-200 bg-cream-50 cursor-pointer group">
+                  <img src="${escapeHtml(photo.image_url)}" alt="Foto aprobada de ${escapeHtml(belen.name)}" class="w-full aspect-4/3 object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+                  ${photo.comentario ? `<figcaption class="p-2 text-[11px] text-slate-700 leading-snug">${escapeHtml(photo.comentario)}</figcaption>` : ''}
                 </figure>
               `).join('')}
             </div>
