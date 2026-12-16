@@ -1135,9 +1135,12 @@
         const caption = typeof p === 'string' ? `Vista ${i + 1}` : (p.caption || `Vista ${i + 1}`);
         out.push({ url, caption, visitor: false });
       });
-      getRetoPhotosForBelen(belen.id).forEach(ph => {
-        out.push({ url: ph.image_url, caption: ph.comentario ? ph.comentario : 'Foto de un visitante', visitor: true });
-      });
+      getRetoPhotosForBelen(belen.id)
+        .slice()
+        .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))
+        .forEach(ph => {
+          out.push({ url: ph.image_url, caption: ph.comentario ? ph.comentario : 'Foto de un visitante', visitor: true });
+        });
       return out;
     }
 
@@ -1973,6 +1976,7 @@
         const { belen, photos } = card;
         const cover = photos[0];
         const coverCaption = cover.visitor ? 'Foto de un visitante' : cover.caption;
+        const thumbs = photos.map((ph, i) => ({ ph, i })).filter(t => t.ph.visitor && t.i !== 0);
         return `
         <article class="bg-white border border-cream-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition flex flex-col">
           <div onclick="openBelenGallery(${idx})" class="relative aspect-[16/10] bg-night-900 cursor-pointer group overflow-hidden">
@@ -1996,6 +2000,20 @@
               </h3>
               <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(coverCaption)}</p>
               <p class="text-[11px] text-slate-500 mt-1"><i class="fa-solid fa-location-dot text-burgundy-700 mr-1"></i>${belen.address}</p>
+              ${thumbs.length > 0 ? `
+                <div class="mt-3 pt-2.5 border-t border-cream-200">
+                  <p class="text-[11px] font-semibold text-slate-600 mb-1.5">
+                    <i class="fa-solid fa-users text-burgundy-700 mr-1"></i>Fotos de visitantes (${thumbs.length})
+                  </p>
+                  <div class="flex gap-2 overflow-x-auto pb-1">
+                    ${thumbs.map(t => `
+                      <button onclick="openBelenGallery(${idx}, ${t.i})" aria-label="Ver foto de visitante" class="shrink-0 w-16 h-16 rounded-lg overflow-hidden border border-cream-200 bg-night-900 active:scale-95 transition">
+                        <img src="${escapeHtml(t.ph.url)}" alt="Foto de un visitante" class="w-full h-full object-cover" loading="lazy" />
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
             </div>
             <div class="grid grid-cols-2 gap-2 pt-2 border-t border-cream-200">
               <button onclick="openDetailModal(${belen.id})" class="py-1.5 px-2.5 rounded-xl bg-burgundy-50 hover:bg-burgundy-100 text-burgundy-800 border border-burgundy-200 text-xs font-semibold transition">
@@ -2094,7 +2112,7 @@
       renderLightboxFrame();
     }
 
-    function openBelenGallery(idx) {
+    function openBelenGallery(idx, startAt = 0) {
       const card = galleryCards[idx];
       if (!card) return;
       lightboxGallery = card.photos.map(ph => ({
@@ -2103,7 +2121,7 @@
           ? `${card.belen.name} — Foto de un visitante${ph.caption && ph.caption !== 'Foto de un visitante' ? ': ' + ph.caption : ''}`
           : `${card.belen.name} — ${ph.caption}`
       }));
-      lightboxIndex = 0;
+      lightboxIndex = Math.max(0, Math.min(startAt, lightboxGallery.length - 1));
       renderLightboxFrame();
       document.getElementById('lightbox-modal').classList.remove('hidden');
     }
