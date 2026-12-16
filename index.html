@@ -385,15 +385,16 @@
     <button onclick="closeLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg transition">
       <i class="fa-solid fa-xmark"></i>
     </button>
-    <img id="lightbox-img" src="" alt="Vista ampliada" onclick="event.stopPropagation()" class="max-w-full max-h-[78vh] rounded-2xl shadow-2xl border border-white/15 object-contain" />
-    <p id="lightbox-caption" onclick="event.stopPropagation()" class="mt-3 text-xs sm:text-sm text-cream-100 text-center max-w-md font-medium bg-night-900/80 px-4 py-2 rounded-full border border-white/10"></p>
-  </div>
-
-  <!-- TOAST NOTIFICACIÓN -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-3">
-    <div class="bg-night-900 text-cream-50 border border-gold-500/40 px-4 py-2.5 rounded-full shadow-xl text-xs font-medium flex items-center gap-2">
-      <i id="toast-icon" class="fa-solid fa-circle-check text-gold-400"></i>
-      <span id="toast-msg">Actualizado</span>
+    <button id="lightbox-prev" onclick="event.stopPropagation(); stepLightbox(-1)" class="hidden absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center text-base transition">
+      <i class="fa-solid fa-chevron-left"></i>
+    </button>
+    <button id="lightbox-next" onclick="event.stopPropagation(); stepLightbox(1)" class="hidden absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center text-base transition">
+      <i class="fa-solid fa-chevron-right"></i>
+    </button>
+    <img id="lightbox-img" src="" alt="Vista ampliada" onclick="event.stopPropagation()" class="max-w-full max-h-[76vh] rounded-2xl shadow-2xl border border-white/15 object-contain" />
+    <div onclick="event.stopPropagation()" class="mt-3 flex flex-col items-center gap-1">
+      <span id="lightbox-counter" class="hidden text-[11px] font-bold text-gold-400"></span>
+      <p id="lightbox-caption" class="text-xs sm:text-sm text-cream-100 text-center max-w-md font-medium bg-night-900/80 px-4 py-2 rounded-full border border-white/10"></p>
     </div>
   </div>
 
@@ -1217,6 +1218,34 @@ Responde exclusivamente en JSON válido con dos campos:
       return state.localDraftPhotosByBelen[belenId] || [];
     }
 
+    function getAllPhotosForBelen(belen) {
+      const items = [];
+      const official = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
+      official.forEach((photo, idx) => {
+        const url = typeof photo === 'string' ? photo : photo.url;
+        const caption = typeof photo === 'string' ? `${belen.name} · Foto ${idx + 1}` : (photo.caption || `${belen.name} · Foto ${idx + 1}`);
+        items.push({ url, caption, isOfficial: true });
+      });
+      const approved = getApprovedPhotosForBelen(belen.id);
+      approved.forEach((photo, idx) => {
+        const rawComment = photo.comentario || '';
+        const isMarkedOfficial = rawComment.startsWith('[OFICIAL]');
+        const cleanCaption = rawComment.replace(/^\[OFICIAL\]\s*/i, '') || `${belen.name} · Foto ${items.length + 1}`;
+        items.push({ url: photo.image_url, caption: cleanCaption, isOfficial: isMarkedOfficial });
+      });
+      return items;
+    }
+
+    function getCoverPhotoForBelen(belen) {
+      const all = getAllPhotosForBelen(belen);
+      if (all.length === 0) return null;
+      return {
+        url: all[0].url,
+        caption: all[0].caption,
+        total: all.length
+      };
+    }
+
     // =========================================================================
     // 3. LÓGICA DE HORARIOS ("ABIERTO HOY / AHORA") Y FILTRADO
     // =========================================================================
@@ -1742,10 +1771,10 @@ Responde exclusivamente en JSON válido con dos campos:
         const isVoted = state.userVoteId === belen.id;
         const totalVotes = getVotesForBelen(belen);
         const status = checkOpenStatus(belen);
-        const officialPhotos = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
-        const approvedPhotos = getApprovedPhotosForBelen(belen.id);
+        const coverPhoto = getCoverPhotoForBelen(belen);
+        const allPhotos = getAllPhotosForBelen(belen);
         const draftPhotos = getDraftPhotosForBelen(belen.id);
-        const totalPhotoCount = officialPhotos.length + approvedPhotos.length + draftPhotos.length;
+        const totalPhotoCount = allPhotos.length + draftPhotos.length;
         const mapsUrl = getCoordinatesMapsUrl(belen);
 
         return `
@@ -1761,14 +1790,9 @@ Responde exclusivamente en JSON válido con dos campos:
                 <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${status.badgeClass}">
                   ${status.label}
                 </span>
-                ${officialPhotos.length > 0 ? `
+                ${totalPhotoCount > 0 ? `
                   <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gold-100 text-night-900 border border-gold-300">
-                    <i class="fa-solid fa-star text-gold-600 mr-1"></i>Oficial (${officialPhotos.length})
-                  </span>
-                ` : ''}
-                ${approvedPhotos.length > 0 ? `
-                  <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    <i class="fa-solid fa-images mr-1"></i>Reto (${approvedPhotos.length})
+                    <i class="fa-solid fa-images text-gold-600 mr-1"></i>${totalPhotoCount} ${totalPhotoCount === 1 ? 'foto' : 'fotos'}
                   </span>
                 ` : ''}
               </div>
@@ -1779,12 +1803,14 @@ Responde exclusivamente en JSON válido con dos campos:
               </button>
             </div>
 
-            ${officialPhotos.length > 0 ? `
+            ${coverPhoto ? `
               <div onclick="openDetailModal(${belen.id})" class="mb-2.5 relative rounded-xl overflow-hidden border border-cream-200 aspect-[16/9] bg-night-900 cursor-pointer group">
-                <img src="${typeof officialPhotos[0] === 'string' ? officialPhotos[0] : officialPhotos[0].url}" alt="${belen.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+                <img src="${coverPhoto.url}" alt="${belen.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
                 <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-night-950/90 via-night-950/40 to-transparent px-3 py-2 flex items-center justify-between gap-2 text-white">
-                  <span class="text-[11px] font-medium truncate">${typeof officialPhotos[0] === 'string' ? 'Galería oficial del belén' : (officialPhotos[0].caption || 'Galería oficial del belén')}</span>
-                  <span class="text-[10px] bg-gold-500 text-night-950 font-bold px-2 py-0.5 rounded-full shrink-0">Ver galería</span>
+                  <span class="text-[11px] font-medium truncate">${coverPhoto.caption}</span>
+                  <span class="text-[10px] bg-gold-500 text-night-950 font-bold px-2.5 py-0.5 rounded-full shrink-0">
+                    ${coverPhoto.total > 1 ? `Ver las ${coverPhoto.total} fotos` : 'Ver ficha'}
+                  </span>
                 </div>
               </div>
             ` : ''}
@@ -2039,16 +2065,55 @@ Responde exclusivamente en JSON válido con dos campos:
     // =========================================================================
     // 7. MODAL DE FICHA DETALLADA, GALERÍA OFICIAL, RETO Y ENVÍO A MODERACIÓN
     // =========================================================================
-    function openLightbox(src, caption = '') {
-      const modal = document.getElementById('lightbox-modal');
+    let lightboxGallery = [];
+    let lightboxIndex = 0;
+
+    function renderLightboxFrame() {
       const img = document.getElementById('lightbox-img');
       const cap = document.getElementById('lightbox-caption');
-      if (!modal || !img) return;
-      img.src = src;
+      const counter = document.getElementById('lightbox-counter');
+      const prevBtn = document.getElementById('lightbox-prev');
+      const nextBtn = document.getElementById('lightbox-next');
+      const current = lightboxGallery[lightboxIndex];
+      if (!img || !current) return;
+
+      img.src = current.url;
       if (cap) {
-        cap.textContent = caption || '';
-        cap.classList.toggle('hidden', !caption);
+        cap.textContent = current.caption || '';
+        cap.classList.toggle('hidden', !current.caption);
       }
+      const hasMultiple = lightboxGallery.length > 1;
+      if (counter) {
+        counter.textContent = hasMultiple ? `Foto ${lightboxIndex + 1} de ${lightboxGallery.length}` : '';
+        counter.classList.toggle('hidden', !hasMultiple);
+      }
+      if (prevBtn) prevBtn.classList.toggle('hidden', !hasMultiple);
+      if (nextBtn) nextBtn.classList.toggle('hidden', !hasMultiple);
+    }
+
+    function stepLightbox(delta) {
+      if (lightboxGallery.length <= 1) return;
+      lightboxIndex = (lightboxIndex + delta + lightboxGallery.length) % lightboxGallery.length;
+      renderLightboxFrame();
+    }
+
+    function openBelenLightbox(belenId, startIdx = 0) {
+      const belen = BELENES_DATA.find(b => b.id === belenId);
+      if (!belen) return;
+      const items = getAllPhotosForBelen(belen);
+      if (items.length === 0) return;
+      lightboxGallery = items;
+      lightboxIndex = Math.max(0, Math.min(startIdx, items.length - 1));
+      renderLightboxFrame();
+      document.getElementById('lightbox-modal').classList.remove('hidden');
+    }
+
+    function openLightbox(src, caption = '') {
+      const modal = document.getElementById('lightbox-modal');
+      if (!modal) return;
+      lightboxGallery = [{ url: src, caption }];
+      lightboxIndex = 0;
+      renderLightboxFrame();
       modal.classList.remove('hidden');
     }
 
@@ -2142,7 +2207,7 @@ Responde exclusivamente en JSON válido con dos campos:
                 const imgUrl = typeof photo === 'string' ? photo : photo.url;
                 const imgCaption = typeof photo === 'string' ? `${belen.name} · Foto ${idx + 1}` : (photo.caption || belen.name);
                 return `
-                  <figure onclick="openLightbox('${imgUrl.replace(/'/g, "\\'")}', '${imgCaption.replace(/'/g, "\\'")}')" class="relative rounded-xl overflow-hidden border border-cream-200 aspect-[16/10] bg-night-900 cursor-pointer group">
+                  <figure onclick="openBelenLightbox(${belen.id}, ${idx})" class="relative rounded-xl overflow-hidden border border-cream-200 aspect-[16/10] bg-night-900 cursor-pointer group">
                     <img src="${imgUrl}" alt="${imgCaption}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
                     <figcaption class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-night-950/90 to-transparent p-2 flex items-center justify-between gap-1 text-white">
                       <span class="text-[10px] truncate">${imgCaption}</span>
@@ -2189,8 +2254,8 @@ Responde exclusivamente en JSON válido con dos campos:
             </p>
           ` : `
             <div class="grid grid-cols-2 gap-2.5">
-              ${approvedPhotos.map(photo => `
-                <figure onclick="openLightbox('${photo.image_url.replace(/'/g, "\\'")}', '${(photo.comentario || belen.name).replace(/'/g, "\\'")}')" class="rounded-xl overflow-hidden border border-cream-200 bg-cream-50 cursor-pointer group">
+              ${approvedPhotos.map((photo, idx) => `
+                <figure onclick="openBelenLightbox(${belen.id}, ${officialPhotos.length + idx})" class="rounded-xl overflow-hidden border border-cream-200 bg-cream-50 cursor-pointer group">
                   <img src="${photo.image_url}" alt="Foto aprobada de ${belen.name}" class="w-full aspect-4/3 object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
                   ${photo.comentario ? `<figcaption class="p-2 text-[11px] text-slate-700 leading-snug">${photo.comentario}</figcaption>` : ''}
                 </figure>
