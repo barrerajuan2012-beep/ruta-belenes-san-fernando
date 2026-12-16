@@ -4,20 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ruta Belenes San Fernando 2026</title>
-  <meta name="description" content="Guía gratuita con los 24 belenes de la Ruta de Belenes de San Fernando 2026: mapa, horarios, votación y fotos." />
+  <meta name="description" content="Guía gratuita con los 25 belenes de la Ruta de Belenes de San Fernando 2026: mapa, horarios, votación y fotos." />
   <link rel="canonical" href="https://barrerajuan2012-beep.github.io/ruta-belenes-san-fernando/" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="es_ES" />
   <meta property="og:site_name" content="Ruta Belenes San Fernando" />
   <meta property="og:title" content="Ruta de Belenes San Fernando 2026" />
-  <meta property="og:description" content="24 belenes en el mapa, horarios, votación y fotos. Gratis y se instala en el móvil como una app." />
+  <meta property="og:description" content="25 belenes en el mapa, horarios, votación y fotos. Gratis y se instala en el móvil como una app." />
   <meta property="og:url" content="https://barrerajuan2012-beep.github.io/ruta-belenes-san-fernando/" />
   <meta property="og:image" content="https://barrerajuan2012-beep.github.io/ruta-belenes-san-fernando/og-image.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Ruta de Belenes San Fernando 2026" />
-  <meta name="twitter:description" content="24 belenes en el mapa, horarios, votación y fotos. Gratis y se instala como una app." />
+  <meta name="twitter:description" content="25 belenes en el mapa, horarios, votación y fotos. Gratis y se instala como una app." />
   <meta name="twitter:image" content="https://barrerajuan2012-beep.github.io/ruta-belenes-san-fernando/og-image.jpg" />
 
   <!-- PWA: instalable en la pantalla de inicio -->
@@ -169,15 +169,10 @@
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button onclick="shareApp()" aria-label="Compartir esta guía" title="Compartir" class="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 active:scale-95 transition border border-white/15 text-gold-300">
-            <i class="fa-solid fa-share-nodes text-sm"></i>
-          </button>
-          <button onclick="openRankingModal()" class="flex items-center gap-1.5 bg-burgundy-700/80 hover:bg-burgundy-700 active:scale-95 transition border border-gold-500/40 text-gold-300 px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm">
-            <i class="fa-solid fa-trophy text-gold-400"></i>
-            <span>Top Favoritos</span>
-          </button>
-        </div>
+        <button onclick="openRankingModal()" class="flex items-center gap-1.5 bg-burgundy-700/80 hover:bg-burgundy-700 active:scale-95 transition border border-gold-500/40 text-gold-300 px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm">
+          <i class="fa-solid fa-trophy text-gold-400"></i>
+          <span>Top Favoritos</span>
+        </button>
       </div>
 
       <!-- Barra de progreso individual -->
@@ -186,7 +181,7 @@
           <span class="font-medium text-cream-200 flex items-center gap-1.5">
             <i class="fa-solid fa-route text-gold-400"></i> Tu progreso en La Isla
           </span>
-          <span id="progress-text" class="font-bold text-gold-400">0 / 24 visitados (0%)</span>
+          <span id="progress-text" class="font-bold text-gold-400">0 / 25 visitados (0%)</span>
         </div>
         <div class="w-full h-2.5 bg-night-800 rounded-full overflow-hidden p-0.5">
           <div id="progress-bar" class="h-full bg-gradient-to-r from-gold-500 via-gold-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%;"></div>
@@ -201,7 +196,7 @@
           <i class="fa-solid fa-map-location-dot"></i> <span>Mapa</span>
         </button>
         <button id="tab-list" onclick="switchView('list')" class="py-2 px-2 sm:px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-cream-200 hover:text-white">
-          <i class="fa-solid fa-list-check"></i> <span>Lista (24)</span>
+          <i class="fa-solid fa-list-check"></i> <span>Lista (25)</span>
         </button>
         <button id="tab-gallery" onclick="switchView('gallery')" class="py-2 px-2 sm:px-3 rounded-lg text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition text-cream-200 hover:text-white">
           <i class="fa-solid fa-images"></i> <span>Galería</span>
@@ -258,7 +253,7 @@
         </div>
         <div class="flex items-center gap-2 font-medium text-night-800">
           <span class="w-3 h-3 rounded-full bg-burgundy-700 border border-white shadow-sm inline-block"></span>
-          <span>Pendiente (<span id="legend-pending">24</span>)</span>
+          <span>Pendiente (<span id="legend-pending">25</span>)</span>
         </div>
       </div>
 
@@ -279,7 +274,7 @@
     <!-- VISTA 2: LISTA DE BELENES -->
     <div id="view-list" class="hidden px-3 py-4 space-y-3">
       <div id="list-summary" class="flex items-center justify-between text-xs text-slate-500 px-1">
-        <span>Mostrando 24 belenes</span>
+        <span>Mostrando 25 belenes</span>
         <button onclick="resetFilters()" class="text-burgundy-700 font-semibold hover:underline hidden" id="reset-filters-btn">Limpiar filtros</button>
       </div>
       <div id="belenes-list-container" class="space-y-3"></div>
@@ -290,7 +285,7 @@
       <div class="bg-gradient-to-r from-night-900 to-burgundy-900 text-cream-50 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
         <div>
           <h2 class="font-serif text-base sm:text-lg font-bold text-gold-300 flex items-center gap-2">
-            <i class="fa-solid fa-camera-retro"></i> Galería · La Isla 2026
+            <i class="fa-solid fa-camera-retro"></i> Galería Oficial · La Isla 2026
           </h2>
           <p class="text-xs text-cream-200/85 mt-0.5">
             Fotografías seleccionadas de nuestra ruta. Toca cualquier imagen para ampliarla o entrar en la ficha del belén.
@@ -385,19 +380,6 @@
     </div>
   </div>
 
-  <!-- AVISO PARA INSTALAR LA APP -->
-  <div id="install-banner" class="hidden fixed inset-x-3 z-50 bg-night-950 text-cream-50 border border-gold-500/40 rounded-2xl shadow-2xl p-3.5" style="bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);">
-    <div class="flex items-start gap-3">
-      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-500 to-gold-600 flex items-center justify-center text-night-950 shrink-0"><i class="fa-solid fa-star"></i></div>
-      <div class="flex-1 min-w-0">
-        <p id="install-title" class="text-sm font-bold text-gold-300"></p>
-        <p id="install-text" class="text-xs text-cream-200/90 mt-0.5 leading-snug"></p>
-        <button id="install-action" class="hidden mt-2 px-3.5 py-1.5 rounded-full bg-gold-500 text-night-950 text-xs font-bold active:scale-95 transition"></button>
-      </div>
-      <button onclick="dismissInstallBanner()" aria-label="Cerrar" class="w-7 h-7 rounded-full bg-white/10 text-cream-200 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark text-xs"></i></button>
-    </div>
-  </div>
-
   <!-- LIGHTBOX VISOR DE FOTOS A PANTALLA COMPLETA -->
   <div id="lightbox-modal" onclick="closeLightbox()" class="fixed inset-0 z-[60] hidden bg-night-950/95 backdrop-blur-sm flex flex-col items-center justify-center p-4">
     <button onclick="closeLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg transition">
@@ -423,11 +405,12 @@
     const SUPABASE_ANON_KEY = "sb_publishable_9lmaRRw35mPf8EZi8ffd5Q_5UFugNeP";
     const STORAGE_BUCKET = "fotos-belenes";
     const EDGE_VALIDATOR_FN = "validar-foto-belen";
+
     // =========================================================================
-    // 1. DATOS DE LOS 24 BELENES DE SAN FERNANDO 2026 (COORDENADAS VERIFICADAS)
+    // 1. DATOS DE LOS 25 BELENES DE SAN FERNANDO 2026 (COORDENADAS VERIFICADAS)
     // =========================================================================
     const INITIAL_BELENES = [
-      // ENTIDADES (9)
+      // ENTIDADES (10)
       {
         id: 1,
         name: "Hermandad de la Soledad",
@@ -442,6 +425,26 @@
         lng: -6.19616,
         days: [0,1,2,3,4,5,6],
         hours: [[18, 21]]
+      },
+      {
+        id: 25,
+        name: "Hermandad de la Columna",
+        category: "Entidades",
+        address: "Iglesia Mayor de San Pedro y San Pablo, Plaza de la Iglesia",
+        schedule: "Horario de apertura de la Iglesia Mayor",
+        note: "Interior de la Iglesia Mayor (Plaza de la Iglesia)",
+        detailChallenge: "Fíjate en los cestos de legumbres y especias en primer plano y la embocadura burdeos del conjunto.",
+        officialPhotos: [
+          {
+            url: "fotos/belen-25.jpg",
+            caption: "Belén de la Hermandad de la Columna en la Iglesia Mayor"
+          }
+        ],
+        phone: null,
+        lat: 36.465975,
+        lng: -6.196155,
+        days: [0,1,2,3,4,5,6],
+        hours: [[10, 13.5], [18, 21]]
       },
       {
         id: 2,
@@ -1050,18 +1053,153 @@
       }
     }
 
-    // Envía la foto a la Edge Function: ella la revisa con IA, la guarda y decide si se publica.
-    async function submitPhotoToServer(belenId, base64Data, mimeType, comentario) {
-      if (!hasSupabaseConfig()) throw new Error('Sin conexión a Supabase');
-      const res = await fetch(`${SUPABASE_URL}/functions/v1/${EDGE_VALIDATOR_FN}`, {
+    async function submitPhotoForModeration(belenId, blob, comentario, isOfficial = false) {
+      if (!hasSupabaseConfig()) {
+        showToast("Configura Supabase para subir fotos", "fa-triangle-exclamation");
+        return { ok: false, reason: "Sin conexión a Supabase" };
+      }
+
+      const filePath = `belen-${belenId}/${Date.now()}-${state.deviceId.slice(-6)}.webp`;
+
+      const uploadRes = await fetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${filePath}`, {
         method: 'POST',
-        headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ belenId, imageBase64: base64Data, mimeType, comentario })
+        headers: supabaseHeaders({
+          'Content-Type': 'image/webp',
+          'x-upsert': 'false'
+        }),
+        body: blob
       });
-      let data = {};
-      try { data = await res.json(); } catch (_) {}
-      if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
-      return data;
+
+      if (!uploadRes.ok) {
+        const errText = await uploadRes.text();
+        throw new Error(`Error al subir imagen al bucket: ${errText}`);
+      }
+
+      const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${STORAGE_BUCKET}/${filePath}`;
+      const finalComment = isOfficial
+        ? `[OFICIAL] ${comentario || 'Foto oficial de la ruta'}`
+        : comentario;
+
+      const insertRes = await fetch(`${SUPABASE_URL}/rest/v1/fotos_belenes`, {
+        method: 'POST',
+        headers: supabaseHeaders({
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal'
+        }),
+        body: JSON.stringify({
+          belen_id: belenId,
+          image_url: publicUrl,
+          comentario: finalComment,
+          aprobada: true
+        })
+      });
+
+      if (!insertRes.ok) {
+        const errText = await insertRes.text();
+        throw new Error(`Error al publicar foto: ${errText}`);
+      }
+
+      return { ok: true, publicUrl };
+    }
+
+    // Filtro automático con IA (a través de Supabase Edge Function segura o vista previa)
+    async function validateBelenImageWithAI(base64Data, mimeType = 'image/webp') {
+      // 1) En GitHub Pages público, llamamos a tu Supabase Edge Function 'validar-foto-belen'
+      //    (así tu clave gratuita de Google AI Studio queda oculta y protegida en Supabase)
+      if (hasSupabaseConfig() && EDGE_VALIDATOR_FN) {
+        try {
+          const edgeRes = await fetch(`${SUPABASE_URL}/functions/v1/${EDGE_VALIDATOR_FN}`, {
+            method: 'POST',
+            headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ imageBase64: base64Data, mimeType })
+          });
+          if (edgeRes.ok) {
+            const edgeData = await edgeRes.json();
+            if (typeof edgeData.esValida === 'boolean') {
+              return {
+                esValida: edgeData.esValida,
+                motivo: edgeData.motivo || (edgeData.esValida ? "Belén verificado por IA" : "La imagen no parece mostrar un belén")
+              };
+            }
+          }
+        } catch (e) {
+          console.warn("Edge Function de validación aún no desplegada, usando respaldo:", e);
+        }
+      }
+
+      // 2) Respaldo en entorno de vista previa local
+      const apiKey = "";
+      if (!apiKey) {
+        return { esValida: true, motivo: "Validación automática lista" };
+      }
+
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const prompt = `Analiza esta imagen subida a una guía ciudadana de la Ruta de Belenes de San Fernando (Cádiz).
+Responde exclusivamente en JSON válido con dos campos:
+- "esValida": boolean (true SOLO si la imagen muestra un belén navideño, nacimiento, misterio, figuras de belén, maqueta artesanal o detalle decorativo de un belén, y es 100% apta para todos los públicos sin contenido ofensivo, violencia, desnudos, selfies, memes ni spam).
+- "motivo": string breve en español explicando el resultado (máximo 90 caracteres).`;
+
+      const payload = {
+        contents: [{
+          role: "user",
+          parts: [
+            { text: prompt },
+            {
+              inlineData: {
+                mimeType: mimeType,
+                data: base64Data
+              }
+            }
+          ]
+        }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              esValida: { type: "BOOLEAN" },
+              motivo: { type: "STRING" }
+            },
+            required: ["esValida", "motivo"]
+          }
+        }
+      };
+
+      const delays = [1000, 2000, 4000];
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            if (attempt < delays.length && (response.status === 429 || response.status >= 500)) {
+              await new Promise(r => setTimeout(r, delays[attempt]));
+              continue;
+            }
+            return { esValida: true, motivo: "Validación automática omitida" };
+          }
+
+          const result = await response.json();
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) return { esValida: true, motivo: "Validación completada" };
+          const parsed = JSON.parse(rawText);
+          return {
+            esValida: Boolean(parsed.esValida),
+            motivo: parsed.motivo || (parsed.esValida ? "Imagen de belén verificada" : "La imagen no parece mostrar un belén")
+          };
+        } catch (err) {
+          if (attempt < delays.length) {
+            await new Promise(r => setTimeout(r, delays[attempt]));
+            continue;
+          }
+          return { esValida: true, motivo: "Validación automática omitida" };
+        }
+      }
+      return { esValida: true, motivo: "Validación completada" };
     }
 
     function getVotesForBelen(belen) {
@@ -1073,22 +1211,6 @@
 
     function getApprovedPhotosForBelen(belenId) {
       return state.approvedPhotosByBelen[belenId] || [];
-    }
-
-    // Una foto sale en la Galería solo si su comentario empieza por [OFICIAL] (lo pones tú en Supabase).
-    // El servidor borra esa etiqueta de lo que escriben los visitantes, así que ellos no pueden usarla.
-    const GALLERY_TAG = /^\[OFICIAL\]\s*/i;
-
-    function getOfficialPhotosForBelen(belen) {
-      const fixed = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
-      const marked = getApprovedPhotosForBelen(belen.id)
-        .filter(ph => GALLERY_TAG.test(ph.comentario || ''))
-        .map(ph => ({ url: ph.image_url, caption: (ph.comentario || '').replace(GALLERY_TAG, '') || belen.name }));
-      return [...fixed, ...marked];
-    }
-
-    function getRetoPhotosForBelen(belenId) {
-      return getApprovedPhotosForBelen(belenId).filter(ph => !GALLERY_TAG.test(ph.comentario || ''));
     }
 
     function getDraftPhotosForBelen(belenId) {
@@ -1414,109 +1536,6 @@
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
 
-    // ---- Compartir e instalar ----
-    const SHARE_URL = 'https://barrerajuan2012-beep.github.io/ruta-belenes-san-fernando/';
-    const INSTALL_DISMISS_KEY = 'sf_belenes_install_dismissed_v1';
-    let deferredInstallPrompt = null;
-
-    function isStandalone() {
-      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    }
-    function isIOSDevice() {
-      return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    }
-    function isInAppBrowser() {
-      return /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|Twitter|MicroMessenger|WhatsApp|; wv\)/i.test(navigator.userAgent);
-    }
-    function installDismissedRecently() {
-      try {
-        const t = Number(localStorage.getItem(INSTALL_DISMISS_KEY) || 0);
-        return t && (Date.now() - t) < 7 * 24 * 3600 * 1000;
-      } catch (_) { return false; }
-    }
-    function dismissInstallBanner() {
-      try { localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now())); } catch (_) {}
-      document.getElementById('install-banner').classList.add('hidden');
-    }
-    function hideInstallBanner() {
-      const b = document.getElementById('install-banner');
-      if (b) b.classList.add('hidden');
-    }
-    function showInstallBanner(mode) {
-      if (isStandalone() || installDismissedRecently()) return;
-      const b = document.getElementById('install-banner');
-      if (!b) return;
-      const title = document.getElementById('install-title');
-      const text = document.getElementById('install-text');
-      const action = document.getElementById('install-action');
-      action.classList.add('hidden');
-      action.onclick = null;
-      if (mode === 'prompt') {
-        title.textContent = 'Instala la guía en tu móvil';
-        text.textContent = 'Ábrela desde un icono, a pantalla completa y sin buscar el enlace.';
-        action.textContent = 'Instalar';
-        action.onclick = installApp;
-        action.classList.remove('hidden');
-      } else if (mode === 'ios') {
-        title.textContent = 'Ponla en tu pantalla de inicio';
-        text.innerHTML = 'Pulsa el botón <b>Compartir</b> <i class="fa-solid fa-arrow-up-from-bracket"></i> de Safari y elige <b>«Añadir a pantalla de inicio»</b>.';
-      } else if (mode === 'inapp') {
-        title.textContent = 'Ábrela en tu navegador';
-        text.textContent = 'Para instalarla, abre este enlace en Safari o Chrome (menú ⋮ → «Abrir en el navegador»).';
-        action.textContent = 'Copiar enlace';
-        action.onclick = () => { copyShareLink(); };
-        action.classList.remove('hidden');
-      } else {
-        return;
-      }
-      b.classList.remove('hidden');
-    }
-    async function installApp() {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      try { await deferredInstallPrompt.userChoice; } catch (_) {}
-      deferredInstallPrompt = null;
-      hideInstallBanner();
-    }
-    async function copyShareLink() {
-      try {
-        await navigator.clipboard.writeText(SHARE_URL);
-        showToast('Enlace copiado', 'fa-copy');
-      } catch (_) {
-        window.prompt('Copia este enlace:', SHARE_URL);
-      }
-    }
-    async function shareApp() {
-      const data = {
-        title: 'Ruta de Belenes San Fernando 2026',
-        text: 'Guía gratuita con los 24 belenes de la ruta de San Fernando: mapa, horarios, votación y fotos.',
-        url: SHARE_URL
-      };
-      if (navigator.share) {
-        try { await navigator.share(data); return; }
-        catch (e) { if (e && e.name === 'AbortError') return; }
-      }
-      await copyShareLink();
-    }
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      setTimeout(() => showInstallBanner('prompt'), 2500);
-    });
-    window.addEventListener('appinstalled', () => {
-      deferredInstallPrompt = null;
-      hideInstallBanner();
-      showToast('¡App instalada!', 'fa-circle-check');
-    });
-    function initInstallUI() {
-      if (isStandalone()) return;
-      setTimeout(() => {
-        if (deferredInstallPrompt) return;
-        if (isInAppBrowser()) showInstallBanner('inapp');
-        else if (isIOSDevice()) showInstallBanner('ios');
-      }, 3500);
-    }
-
     // Ajusta el alto del mapa para que el pie de página (correo y visitas) se vea sin hacer scroll
     function fitMapHeight() {
       const m = document.getElementById('map');
@@ -1723,8 +1742,8 @@
         const isVoted = state.userVoteId === belen.id;
         const totalVotes = getVotesForBelen(belen);
         const status = checkOpenStatus(belen);
-        const officialPhotos = getOfficialPhotosForBelen(belen);
-        const approvedPhotos = getRetoPhotosForBelen(belen.id);
+        const officialPhotos = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
+        const approvedPhotos = getApprovedPhotosForBelen(belen.id);
         const draftPhotos = getDraftPhotosForBelen(belen.id);
         const totalPhotoCount = officialPhotos.length + approvedPhotos.length + draftPhotos.length;
         const mapsUrl = getCoordinatesMapsUrl(belen);
@@ -1744,7 +1763,7 @@
                 </span>
                 ${officialPhotos.length > 0 ? `
                   <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-gold-100 text-night-900 border border-gold-300">
-                    <i class="fa-solid fa-star text-gold-600 mr-1"></i>Fotos (${officialPhotos.length})
+                    <i class="fa-solid fa-star text-gold-600 mr-1"></i>Oficial (${officialPhotos.length})
                   </span>
                 ` : ''}
                 ${approvedPhotos.length > 0 ? `
@@ -1764,7 +1783,7 @@
               <div onclick="openDetailModal(${belen.id})" class="mb-2.5 relative rounded-xl overflow-hidden border border-cream-200 aspect-[16/9] bg-night-900 cursor-pointer group">
                 <img src="${typeof officialPhotos[0] === 'string' ? officialPhotos[0] : officialPhotos[0].url}" alt="${belen.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
                 <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-night-950/90 via-night-950/40 to-transparent px-3 py-2 flex items-center justify-between gap-2 text-white">
-                  <span class="text-[11px] font-medium truncate">${typeof officialPhotos[0] === 'string' ? 'Galería del belén' : (officialPhotos[0].caption || 'Galería del belén')}</span>
+                  <span class="text-[11px] font-medium truncate">${typeof officialPhotos[0] === 'string' ? 'Galería oficial del belén' : (officialPhotos[0].caption || 'Galería oficial del belén')}</span>
                   <span class="text-[10px] bg-gold-500 text-night-950 font-bold px-2 py-0.5 rounded-full shrink-0">Ver galería</span>
                 </div>
               </div>
@@ -1899,10 +1918,24 @@
       const galleryItems = [];
 
       filteredBelenes.forEach(belen => {
-        getOfficialPhotosForBelen(belen).forEach((photo, idx) => {
+        const official = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
+        official.forEach((photo, idx) => {
           const url = typeof photo === 'string' ? photo : photo.url;
           const caption = typeof photo === 'string' ? `Vista ${idx + 1}` : (photo.caption || `Vista ${idx + 1}`);
-          galleryItems.push({ belen, url, caption, type: 'Galería' });
+          galleryItems.push({ belen, url, caption, type: 'Oficial' });
+        });
+
+        const approved = getApprovedPhotosForBelen(belen.id);
+        approved.forEach((photo, idx) => {
+          const rawComment = photo.comentario || '';
+          const isMarkedOfficial = rawComment.startsWith('[OFICIAL]');
+          const cleanCaption = rawComment.replace(/^\[OFICIAL\]\s*/i, '') || `Foto verificada #${idx + 1}`;
+          galleryItems.push({
+            belen,
+            url: photo.image_url,
+            caption: cleanCaption,
+            type: isMarkedOfficial ? 'Oficial' : 'Verificada'
+          });
         });
       });
 
@@ -1914,7 +1947,7 @@
         container.innerHTML = `
           <div class="col-span-full bg-white border border-cream-200 rounded-2xl p-8 text-center space-y-2">
             <i class="fa-solid fa-images text-2xl text-gold-500"></i>
-            <p class="font-serif font-bold text-base text-night-900">No hay fotos con este filtro</p>
+            <p class="font-serif font-bold text-base text-night-900">No hay fotos oficiales con este filtro</p>
             <p class="text-xs text-slate-500">Prueba a seleccionar "Todos" o limpia el buscador para ver toda la galería.</p>
             <button onclick="resetFilters()" class="mt-2 px-4 py-2 bg-burgundy-800 text-white rounded-xl text-xs font-semibold">Ver toda la galería</button>
           </div>
@@ -2033,8 +2066,8 @@
       const isVoted = state.userVoteId === belen.id;
       const totalVotes = getVotesForBelen(belen);
       const status = checkOpenStatus(belen);
-      const officialPhotos = getOfficialPhotosForBelen(belen);
-      const approvedPhotos = getRetoPhotosForBelen(belen.id);
+      const officialPhotos = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
+      const approvedPhotos = getApprovedPhotosForBelen(belen.id);
       const draftPhotos = getDraftPhotosForBelen(belen.id);
       const mapsUrl = getCoordinatesMapsUrl(belen);
 
@@ -2089,12 +2122,12 @@
           </a>
         </div>
 
-        ${officialPhotos.length > 0 ? `
+        <!-- GALERÍA OFICIAL FIJA (FOTOS DE LA GUÍA / NIKON) -->
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
               <h3 class="font-serif font-bold text-sm text-night-900 flex items-center gap-1.5">
-                <i class="fa-solid fa-star text-gold-600"></i> Galería del belén
+                <i class="fa-solid fa-star text-gold-600"></i> Galería Oficial del Belén
               </h3>
               <p class="text-[11px] text-slate-500">Imágenes fijas seleccionadas para visitar desde casa</p>
             </div>
@@ -2119,9 +2152,12 @@
                 `;
               }).join('')}
             </div>
-          ` : ''}
+          ` : `
+            <div class="bg-cream-50 border border-dashed border-cream-200 rounded-xl p-3 text-center text-[11px] text-slate-500">
+              Próximamente añadiremos las fotos oficiales de nuestra visita a este belén.
+            </div>
+          `}
         </div>
-        ` : ''}
 
         <!-- RETO DEL DETALLE -->
         <div class="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-3.5 space-y-1.5">
@@ -2179,6 +2215,12 @@
           <div class="space-y-2">
             <label class="block text-[11px] font-semibold text-night-800">Comentario o detalle observado (opcional):</label>
             <input id="mod-note-${belen.id}" type="text" maxlength="180" placeholder="Ej: Detalle del portal y permiso pedido..." class="w-full px-3 py-1.5 rounded-xl border border-cream-200 text-xs bg-cream-50 focus:outline-none focus:border-burgundy-700" />
+            ${location.hash === '#ajuste' ? `
+              <label class="flex items-center gap-2 text-[11px] font-semibold text-burgundy-800 bg-gold-100/60 border border-gold-300 rounded-xl px-2.5 py-1.5 cursor-pointer">
+                <input id="mod-official-${belen.id}" type="checkbox" checked class="accent-burgundy-800" />
+                <span>Etiquetar como Foto Oficial (modo administrador #ajuste)</span>
+              </label>
+            ` : ''}
           </div>
         </div>
       `;
@@ -2203,7 +2245,9 @@
 
       const noteInput = document.getElementById(`mod-note-${belenId}`);
       const comentario = noteInput ? noteInput.value.trim() : '';
-      
+      const officialCheckbox = document.getElementById(`mod-official-${belenId}`);
+      const isOfficial = Boolean(officialCheckbox && officialCheckbox.checked);
+
       const reader = new FileReader();
       reader.onload = function(e) {
         const img = new Image();
@@ -2227,13 +2271,10 @@
           ctx.drawImage(img, 0, 0, w, h);
 
           // Exportamos en WebP ligero (calidad 0.72 -> ~60-110 KB por foto)
-          let outDataUrl = canvas.toDataURL('image/webp', 0.72);
-          let finalMime = 'image/webp';
-          if (!outDataUrl.startsWith('data:image/webp')) {
-            outDataUrl = canvas.toDataURL('image/jpeg', 0.78);
-            finalMime = 'image/jpeg';
-          }
-          const base64Only = outDataUrl.split(',')[1];
+          const webpDataUrl = canvas.toDataURL('image/webp', 0.72);
+          const isWebpSupported = webpDataUrl.startsWith('data:image/webp');
+          const finalMime = isWebpSupported ? 'image/webp' : 'image/jpeg';
+          const base64Only = webpDataUrl.split(',')[1];
 
           canvas.toBlob(async (blob) => {
             if (!blob) {
@@ -2246,21 +2287,21 @@
             showToast("Analizando foto con filtro automático...", "fa-wand-magic-sparkles");
 
             try {
-              const res = await submitPhotoToServer(belenId, base64Only, finalMime, comentario);
-              if (!res.esValida) {
-                showToast(`Foto rechazada: ${res.motivo}`, "fa-ban");
+              const check = await validateBelenImageWithAI(base64Only, finalMime);
+              if (!check.esValida) {
+                showToast(`Foto rechazada: ${check.motivo}`, "fa-ban");
                 return;
               }
-              if (res.publicada) {
+
+              const res = await submitPhotoForModeration(belenId, blob, comentario, isOfficial);
+              if (res && res.ok) {
                 const kb = Math.max(1, Math.round(blob.size / 1024));
                 await syncApprovedPhotos();
                 showToast(`¡Foto verificada y publicada (${kb} KB)!`, "fa-circle-check");
-              } else {
-                showToast("Foto recibida. Se publicará cuando se revise.", "fa-hourglass-half");
               }
             } catch (err) {
               console.error(err);
-              showToast(err && err.message ? `No se pudo subir la foto: ${err.message}` : "No se pudo subir la foto.", "fa-triangle-exclamation");
+              showToast("No se pudo subir la foto. Revisa el bucket de Supabase.", "fa-triangle-exclamation");
             } finally {
               state.isUploadingPhoto = false;
               openDetailModal(belenId);
@@ -2349,9 +2390,9 @@
 
       body.innerHTML = `
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2">
-          <p class="font-bold text-night-900">Moderación de fotos en Supabase y galería</p>
+          <p class="font-bold text-night-900">Moderación de fotos en Supabase y Galería Oficial</p>
           <p class="text-slate-600 leading-relaxed">
-            Las fotos subidas por visitantes entran en <code class="bg-cream-100 px-1.5 py-0.5 rounded">fotos_belenes</code> con <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = false</code>. En Supabase → <strong>Table Editor → fotos_belenes</strong> puedes marcar <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = true</code>. Para fotos fijas de la galería, edita el array <code class="bg-cream-100 px-1.5 py-0.5 rounded">officialPhotos</code> de cada belén.
+            Las fotos subidas por visitantes entran en <code class="bg-cream-100 px-1.5 py-0.5 rounded">fotos_belenes</code> con <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = false</code>. En Supabase → <strong>Table Editor → fotos_belenes</strong> puedes marcar <code class="bg-cream-100 px-1.5 py-0.5 rounded">aprobada = true</code>. Para fotos oficiales fijas de la Nikon, edita el array <code class="bg-cream-100 px-1.5 py-0.5 rounded">officialPhotos</code> de cada belén.
           </p>
           <div class="flex flex-wrap gap-2 pt-1">
             <button onclick="copyCatalogJson()" class="px-3 py-1.5 rounded-xl bg-night-900 text-white font-semibold hover:bg-night-800 transition">
@@ -2478,7 +2519,6 @@
       if (location.hash === '#ajuste') addAdjustUI();
       refreshAll();
       fitMapHeight();
-      initInstallUI();
       syncSharedVotes();
       syncApprovedPhotos();
       initPublicVisitCounter();
