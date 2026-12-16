@@ -4,6 +4,21 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Ruta Belenes San Fernando 2026</title>
+  <meta name="description" content="Guía gratuita con los 24 belenes de la Ruta de Belenes de San Fernando 2026: mapa, horarios, votación y fotos." />
+  <link rel="canonical" href="https://barrerajuan2012-beep.github.io/ruta-belenes-san-fernando/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="es_ES" />
+  <meta property="og:site_name" content="Ruta Belenes San Fernando" />
+  <meta property="og:title" content="Ruta de Belenes San Fernando 2026" />
+  <meta property="og:description" content="24 belenes en el mapa, horarios, votación y fotos. Gratis y se instala en el móvil como una app." />
+  <meta property="og:url" content="https://barrerajuan2012-beep.github.io/ruta-belenes-san-fernando/" />
+  <meta property="og:image" content="https://barrerajuan2012-beep.github.io/ruta-belenes-san-fernando/og-image.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Ruta de Belenes San Fernando 2026" />
+  <meta name="twitter:description" content="24 belenes en el mapa, horarios, votación y fotos. Gratis y se instala como una app." />
+  <meta name="twitter:image" content="https://barrerajuan2012-beep.github.io/ruta-belenes-san-fernando/og-image.jpg" />
 
   <!-- PWA: instalable en la pantalla de inicio -->
   <link rel="manifest" href="manifest.webmanifest" />
@@ -154,10 +169,15 @@
           </div>
         </div>
 
-        <button onclick="openRankingModal()" class="flex items-center gap-1.5 bg-burgundy-700/80 hover:bg-burgundy-700 active:scale-95 transition border border-gold-500/40 text-gold-300 px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm">
-          <i class="fa-solid fa-trophy text-gold-400"></i>
-          <span>Top Favoritos</span>
-        </button>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="shareApp()" aria-label="Compartir esta guía" title="Compartir" class="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 active:scale-95 transition border border-white/15 text-gold-300">
+            <i class="fa-solid fa-share-nodes text-sm"></i>
+          </button>
+          <button onclick="openRankingModal()" class="flex items-center gap-1.5 bg-burgundy-700/80 hover:bg-burgundy-700 active:scale-95 transition border border-gold-500/40 text-gold-300 px-3 py-1.5 rounded-full text-xs font-semibold shadow-sm">
+            <i class="fa-solid fa-trophy text-gold-400"></i>
+            <span>Top Favoritos</span>
+          </button>
+        </div>
       </div>
 
       <!-- Barra de progreso individual -->
@@ -362,6 +382,19 @@
         </button>
       </div>
       <div id="admin-body" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- AVISO PARA INSTALAR LA APP -->
+  <div id="install-banner" class="hidden fixed inset-x-3 z-50 bg-night-950 text-cream-50 border border-gold-500/40 rounded-2xl shadow-2xl p-3.5" style="bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);">
+    <div class="flex items-start gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-gold-500 to-gold-600 flex items-center justify-center text-night-950 shrink-0"><i class="fa-solid fa-star"></i></div>
+      <div class="flex-1 min-w-0">
+        <p id="install-title" class="text-sm font-bold text-gold-300"></p>
+        <p id="install-text" class="text-xs text-cream-200/90 mt-0.5 leading-snug"></p>
+        <button id="install-action" class="hidden mt-2 px-3.5 py-1.5 rounded-full bg-gold-500 text-night-950 text-xs font-bold active:scale-95 transition"></button>
+      </div>
+      <button onclick="dismissInstallBanner()" aria-label="Cerrar" class="w-7 h-7 rounded-full bg-white/10 text-cream-200 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark text-xs"></i></button>
     </div>
   </div>
 
@@ -1381,6 +1414,109 @@
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
 
+    // ---- Compartir e instalar ----
+    const SHARE_URL = 'https://barrerajuan2012-beep.github.io/ruta-belenes-san-fernando/';
+    const INSTALL_DISMISS_KEY = 'sf_belenes_install_dismissed_v1';
+    let deferredInstallPrompt = null;
+
+    function isStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+    function isIOSDevice() {
+      return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    }
+    function isInAppBrowser() {
+      return /FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|Twitter|MicroMessenger|WhatsApp|; wv\)/i.test(navigator.userAgent);
+    }
+    function installDismissedRecently() {
+      try {
+        const t = Number(localStorage.getItem(INSTALL_DISMISS_KEY) || 0);
+        return t && (Date.now() - t) < 7 * 24 * 3600 * 1000;
+      } catch (_) { return false; }
+    }
+    function dismissInstallBanner() {
+      try { localStorage.setItem(INSTALL_DISMISS_KEY, String(Date.now())); } catch (_) {}
+      document.getElementById('install-banner').classList.add('hidden');
+    }
+    function hideInstallBanner() {
+      const b = document.getElementById('install-banner');
+      if (b) b.classList.add('hidden');
+    }
+    function showInstallBanner(mode) {
+      if (isStandalone() || installDismissedRecently()) return;
+      const b = document.getElementById('install-banner');
+      if (!b) return;
+      const title = document.getElementById('install-title');
+      const text = document.getElementById('install-text');
+      const action = document.getElementById('install-action');
+      action.classList.add('hidden');
+      action.onclick = null;
+      if (mode === 'prompt') {
+        title.textContent = 'Instala la guía en tu móvil';
+        text.textContent = 'Ábrela desde un icono, a pantalla completa y sin buscar el enlace.';
+        action.textContent = 'Instalar';
+        action.onclick = installApp;
+        action.classList.remove('hidden');
+      } else if (mode === 'ios') {
+        title.textContent = 'Ponla en tu pantalla de inicio';
+        text.innerHTML = 'Pulsa el botón <b>Compartir</b> <i class="fa-solid fa-arrow-up-from-bracket"></i> de Safari y elige <b>«Añadir a pantalla de inicio»</b>.';
+      } else if (mode === 'inapp') {
+        title.textContent = 'Ábrela en tu navegador';
+        text.textContent = 'Para instalarla, abre este enlace en Safari o Chrome (menú ⋮ → «Abrir en el navegador»).';
+        action.textContent = 'Copiar enlace';
+        action.onclick = () => { copyShareLink(); };
+        action.classList.remove('hidden');
+      } else {
+        return;
+      }
+      b.classList.remove('hidden');
+    }
+    async function installApp() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      try { await deferredInstallPrompt.userChoice; } catch (_) {}
+      deferredInstallPrompt = null;
+      hideInstallBanner();
+    }
+    async function copyShareLink() {
+      try {
+        await navigator.clipboard.writeText(SHARE_URL);
+        showToast('Enlace copiado', 'fa-copy');
+      } catch (_) {
+        window.prompt('Copia este enlace:', SHARE_URL);
+      }
+    }
+    async function shareApp() {
+      const data = {
+        title: 'Ruta de Belenes San Fernando 2026',
+        text: 'Guía gratuita con los 24 belenes de la ruta de San Fernando: mapa, horarios, votación y fotos.',
+        url: SHARE_URL
+      };
+      if (navigator.share) {
+        try { await navigator.share(data); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      await copyShareLink();
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      setTimeout(() => showInstallBanner('prompt'), 2500);
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      hideInstallBanner();
+      showToast('¡App instalada!', 'fa-circle-check');
+    });
+    function initInstallUI() {
+      if (isStandalone()) return;
+      setTimeout(() => {
+        if (deferredInstallPrompt) return;
+        if (isInAppBrowser()) showInstallBanner('inapp');
+        else if (isIOSDevice()) showInstallBanner('ios');
+      }, 3500);
+    }
+
     // Ajusta el alto del mapa para que el pie de página (correo y visitas) se vea sin hacer scroll
     function fitMapHeight() {
       const m = document.getElementById('map');
@@ -2342,6 +2478,7 @@
       if (location.hash === '#ajuste') addAdjustUI();
       refreshAll();
       fitMapHeight();
+      initInstallUI();
       syncSharedVotes();
       syncApprovedPhotos();
       initPublicVisitCounter();
