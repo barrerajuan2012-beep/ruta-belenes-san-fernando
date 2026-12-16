@@ -1943,37 +1943,33 @@ Responde exclusivamente en JSON válido con dos campos:
       const filteredBelenes = getFilteredBelenes();
       const galleryItems = [];
 
+      // Mostramos una única tarjeta principal por belén en la Galería para evitar repeticiones;
+      // al abrirla o entrar en su ficha se ven todas las fotos de esa hermandad/belén.
       filteredBelenes.forEach(belen => {
-        const official = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
-        official.forEach((photo, idx) => {
-          const url = typeof photo === 'string' ? photo : photo.url;
-          const caption = typeof photo === 'string' ? `Vista ${idx + 1}` : (photo.caption || `Vista ${idx + 1}`);
-          galleryItems.push({ belen, url, caption, type: 'Oficial' });
-        });
+        const allPhotos = getAllPhotosForBelen(belen);
+        if (allPhotos.length === 0) return;
 
-        const approved = getApprovedPhotosForBelen(belen.id);
-        approved.forEach((photo, idx) => {
-          const rawComment = photo.comentario || '';
-          const isMarkedOfficial = rawComment.startsWith('[OFICIAL]');
-          const cleanCaption = rawComment.replace(/^\[OFICIAL\]\s*/i, '') || `Foto verificada #${idx + 1}`;
-          galleryItems.push({
-            belen,
-            url: photo.image_url,
-            caption: cleanCaption,
-            type: isMarkedOfficial ? 'Oficial' : 'Verificada'
-          });
+        const mainPhoto = allPhotos[0];
+        const tipoLabel = allPhotos.length > 1 ? `${allPhotos.length} fotos en su ficha` : (mainPhoto.isOfficial ? 'Oficial' : 'Verificada');
+
+        galleryItems.push({
+          belen,
+          url: mainPhoto.url,
+          caption: mainPhoto.caption,
+          type: tipoLabel,
+          totalPhotos: allPhotos.length
         });
       });
 
       if (badge) {
-        badge.textContent = `${galleryItems.length} ${galleryItems.length === 1 ? 'foto' : 'fotos'}`;
+        badge.textContent = `${galleryItems.length} ${galleryItems.length === 1 ? 'belén' : 'belenes'}`;
       }
 
       if (galleryItems.length === 0) {
         container.innerHTML = `
           <div class="col-span-full bg-white border border-cream-200 rounded-2xl p-8 text-center space-y-2">
             <i class="fa-solid fa-images text-2xl text-gold-500"></i>
-            <p class="font-serif font-bold text-base text-night-900">No hay fotos oficiales con este filtro</p>
+            <p class="font-serif font-bold text-base text-night-900">No hay fotos con este filtro</p>
             <p class="text-xs text-slate-500">Prueba a seleccionar "Todos" o limpia el buscador para ver toda la galería.</p>
             <button onclick="resetFilters()" class="mt-2 px-4 py-2 bg-burgundy-800 text-white rounded-xl text-xs font-semibold">Ver toda la galería</button>
           </div>
@@ -1983,13 +1979,13 @@ Responde exclusivamente en JSON válido con dos campos:
 
       container.innerHTML = galleryItems.map(item => `
         <article class="bg-white border border-cream-200 rounded-2xl overflow-hidden shadow-xs hover:shadow-md transition flex flex-col">
-          <div onclick="openLightbox('${item.url.replace(/'/g, "\\'")}', '${(item.belen.name + ' — ' + item.caption).replace(/'/g, "\\'")}')" class="relative aspect-[16/10] bg-night-900 cursor-pointer group overflow-hidden">
+          <div onclick="openDetailModal(${item.belen.id})" class="relative aspect-[16/10] bg-night-900 cursor-pointer group overflow-hidden">
             <img src="${item.url}" alt="${item.belen.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
             <span class="absolute top-2.5 left-2.5 bg-night-950/80 text-gold-300 border border-gold-400/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
               #${item.belen.id} · ${item.belen.category}
             </span>
-            <span class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-night-950/75 text-white flex items-center justify-center text-xs">
-              <i class="fa-solid fa-expand"></i>
+            <span class="absolute bottom-2.5 right-2.5 bg-gold-500 text-night-950 text-[10px] font-bold px-2.5 py-1 rounded-full shadow">
+              ${item.totalPhotos > 1 ? `Ver las ${item.totalPhotos} fotos` : 'Abrir ficha'}
             </span>
           </div>
           <div class="p-3.5 flex-1 flex flex-col justify-between gap-2.5">
@@ -2002,7 +1998,7 @@ Responde exclusivamente en JSON válido con dos campos:
             </div>
             <div class="grid grid-cols-2 gap-2 pt-2 border-t border-cream-200">
               <button onclick="openDetailModal(${item.belen.id})" class="py-1.5 px-2.5 rounded-xl bg-burgundy-50 hover:bg-burgundy-100 text-burgundy-800 border border-burgundy-200 text-xs font-semibold transition">
-                Ver ficha / Reto
+                Directorio / Fotos (${item.totalPhotos})
               </button>
               <button onclick="focusOnMap(${item.belen.id})" class="py-1.5 px-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-night-900 border border-cream-200 text-xs font-semibold transition">
                 <i class="fa-solid fa-map-pin text-burgundy-700 mr-1"></i>Ver en mapa
