@@ -296,9 +296,14 @@
             Fotografías seleccionadas de nuestra ruta. Toca cualquier imagen para ampliarla o entrar en la ficha del belén.
           </p>
         </div>
-        <span id="gallery-count-badge" class="bg-gold-500 text-night-950 text-xs font-bold px-3 py-1 rounded-full shrink-0">
-          0 fotos
-        </span>
+        <div class="flex flex-col items-end gap-1.5 shrink-0">
+          <span id="gallery-count-badge" class="bg-gold-500 text-night-950 text-xs font-bold px-3 py-1 rounded-full">
+            0 fotos
+          </span>
+          <button onclick="openLikesRanking()" class="inline-flex items-center gap-1 bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-full active:scale-95 transition">
+            <i class="fa-solid fa-heart"></i>Más votadas
+          </button>
+        </div>
       </div>
       <div id="gallery-grid-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </div>
@@ -386,6 +391,17 @@
     </div>
   </div>
 
+  <!-- RANKING DE FOTOS MÁS VOTADAS -->
+  <div id="likes-ranking" onclick="closeLikesRanking()" class="fixed inset-0 z-50 hidden bg-night-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div onclick="event.stopPropagation()" class="bg-cream-50 w-full sm:max-w-md max-h-[85vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="font-serif font-bold text-lg text-night-900"><i class="fa-solid fa-heart text-rose-600 mr-1.5"></i>Fotos más votadas</h2>
+        <button onclick="closeLikesRanking()" class="w-8 h-8 rounded-full bg-white border border-cream-200 text-slate-600 flex items-center justify-center" aria-label="Cerrar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="likes-ranking-list" class="space-y-2.5"></div>
+    </div>
+  </div>
+
   <!-- PANEL DE ADMINISTRACIÓN (solo con usuario de Supabase) -->
   <div id="photo-admin" class="fixed inset-0 z-40 hidden bg-cream-50 overflow-y-auto">
     <div class="sticky top-0 z-10 bg-night-950 text-cream-50 px-4 pb-3 flex items-center justify-between gap-3 border-b border-gold-500/30" style="padding-top: calc(env(safe-area-inset-top, 0px) + 12px);">
@@ -413,12 +429,26 @@
     </div>
 
     <div id="pa-main" class="hidden p-3 max-w-3xl mx-auto space-y-3 pb-24">
+      <div class="grid grid-cols-2 gap-2 text-xs font-bold">
+        <button id="pa-tab-photos" onclick="adminSetTab('photos')" class="py-2 rounded-xl border"><i class="fa-solid fa-images mr-1"></i>Fotos</button>
+        <button id="pa-tab-comments" onclick="adminSetTab('comments')" class="py-2 rounded-xl border"><i class="fa-solid fa-comments mr-1"></i>Comentarios</button>
+      </div>
+      <div id="pa-photos-view" class="space-y-3">
       <div class="flex items-center gap-2 text-xs">
         <button id="pa-f-all" onclick="adminSetFilter('all')" class="px-3 py-1.5 rounded-full font-semibold border"></button>
         <button id="pa-f-pending" onclick="adminSetFilter('pending')" class="px-3 py-1.5 rounded-full font-semibold border"></button>
       </div>
       <p class="text-[11px] text-slate-500 leading-snug">Pulsa <b>Portada</b> para elegir la foto principal de un belén (sustituye a la de la galería). <b>Ocultar</b> la quita de la app sin borrarla.</p>
       <div id="pa-list" class="space-y-4"></div>
+      </div>
+      <div id="pa-comments-view" class="hidden space-y-3">
+        <div class="flex items-center gap-2 text-xs">
+          <button id="pc-f-all" onclick="adminSetCommentFilter('all')" class="px-3 py-1.5 rounded-full font-semibold border"></button>
+          <button id="pc-f-pending" onclick="adminSetCommentFilter('pending')" class="px-3 py-1.5 rounded-full font-semibold border"></button>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-snug"><b>Ocultar</b> quita el comentario de la app sin borrarlo. <b>Borrar</b> lo elimina para siempre.</p>
+        <div id="pc-list" class="space-y-2.5"></div>
+      </div>
     </div>
   </div>
 
@@ -450,6 +480,7 @@
     <div onclick="event.stopPropagation()" class="mt-3 flex flex-col items-center gap-1">
       <span id="lightbox-counter" class="hidden text-[11px] font-bold text-gold-400"></span>
       <p id="lightbox-caption" class="text-xs sm:text-sm text-cream-100 text-center max-w-md font-medium bg-night-900/80 px-4 py-2 rounded-full border border-white/10"></p>
+      <button id="lightbox-like" type="button" data-like-foto="" data-like-dark="1" onclick="event.stopPropagation(); toggleLike(this.dataset.likeFoto)" class="hidden mt-1" aria-label="Me gusta"></button>
     </div>
   </div>
 
@@ -893,6 +924,9 @@
       sharedVotesCount: {},
       isSharedVotesActive: false,
       approvedPhotosByBelen: {},
+      likes: {},
+      comments: {},
+      isSendingComment: false,
       localDraftPhotosByBelen: {},
       activeView: 'map',
       activeFilter: 'all',
@@ -1109,6 +1143,7 @@
         });
         state.approvedPhotosByBelen = grouped;
         refreshAll();
+        await syncLikes();
       } catch (e) {
         console.warn("No se pudieron cargar las fotos aprobadas:", e);
       }
@@ -1147,7 +1182,7 @@
       const fixed = Array.isArray(belen.officialPhotos) ? belen.officialPhotos : [];
       const marked = getApprovedPhotosForBelen(belen.id)
         .filter(ph => GALLERY_TAG.test(ph.comentario || ''))
-        .map(ph => ({ url: ph.image_url, caption: (ph.comentario || '').replace(GALLERY_TAG, '') || belen.name }));
+        .map(ph => ({ id: ph.id, url: ph.image_url, caption: (ph.comentario || '').replace(GALLERY_TAG, '') || belen.name }));
       return [...fixed, ...marked];
     }
 
@@ -1169,19 +1204,228 @@
       return getApprovedPhotosForBelen(belenId).find(ph => ph.portada === true) || null;
     }
 
+    // ---- Comentarios de los belenes ----
+    function timeAgo(iso) {
+      const t = new Date(iso).getTime();
+      if (!t) return '';
+      const mins = Math.floor((Date.now() - t) / 60000);
+      if (mins < 1) return 'hace un momento';
+      if (mins < 60) return `hace ${mins} min`;
+      const hours = Math.floor(mins / 60);
+      if (hours < 24) return `hace ${hours} ${hours === 1 ? 'hora' : 'horas'}`;
+      const days = Math.floor(hours / 24);
+      if (days < 8) return `hace ${days} ${days === 1 ? 'día' : 'días'}`;
+      return new Date(t).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+    }
+    function renderCommentsListHtml(belenId) {
+      const list = state.comments[belenId] || [];
+      if (list.length === 0) {
+        return '<p class="text-xs text-slate-500 bg-cream-50 border border-cream-200 rounded-xl p-3 text-center">Todavía no hay comentarios. ¡Escribe el primero!</p>';
+      }
+      const shown = list.slice(0, 30);
+      return shown.map(c => `
+        <div class="bg-cream-50 border border-cream-200 rounded-xl px-3 py-2">
+          <p class="text-xs text-night-900 leading-snug break-words">${escapeHtml(c.texto)}</p>
+          <p class="text-[10px] text-slate-400 mt-1">${escapeHtml(timeAgo(c.created_at))}</p>
+        </div>`).join('') + (list.length > shown.length ? `<p class="text-[10px] text-slate-400 text-center">y ${list.length - shown.length} comentarios más antiguos</p>` : '');
+    }
+    function updateCommentsView(belenId) {
+      const el = document.getElementById(`comments-list-${belenId}`);
+      if (el) el.innerHTML = renderCommentsListHtml(belenId);
+      const c = document.getElementById(`comments-count-${belenId}`);
+      if (c) c.textContent = (state.comments[belenId] || []).length;
+    }
+    function updateCommentCounter(belenId) {
+      const input = document.getElementById(`comment-input-${belenId}`);
+      const counter = document.getElementById(`comment-counter-${belenId}`);
+      if (input && counter) counter.textContent = `${input.value.length} / 280`;
+    }
+    async function syncComments() {
+      if (!hasSupabaseConfig()) return;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/comentarios_belenes?select=id,belen_id,texto,created_at&order=created_at.desc&limit=500`, { headers: supabaseHeaders() });
+        if (!res.ok) return;
+        const rows = await res.json();
+        const grouped = {};
+        rows.forEach(r => { (grouped[r.belen_id] = grouped[r.belen_id] || []).push(r); });
+        state.comments = grouped;
+        if (state.activeModalId) updateCommentsView(state.activeModalId);
+      } catch (e) {
+        console.warn('No se pudieron cargar los comentarios:', e);
+      }
+    }
+    async function submitComment(belenId) {
+      if (state.isSendingComment) return;
+      const input = document.getElementById(`comment-input-${belenId}`);
+      const btn = document.getElementById(`comment-send-${belenId}`);
+      if (!input) return;
+      const texto = input.value.trim();
+      if (texto.length < 2) { showToast('Escribe un comentario un poco más largo', 'fa-pen'); return; }
+      state.isSendingComment = true;
+      if (btn) { btn.disabled = true; btn.textContent = 'Revisando…'; }
+      try {
+        const res = await fetch(`${SUPABASE_URL}/functions/v1/validar-comentario-belen`, {
+          method: 'POST',
+          headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ belenId, texto, deviceId: state.deviceId })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok && res.status !== 429) throw new Error(data.error || `Error ${res.status}`);
+        if (data.ok) {
+          input.value = '';
+          updateCommentCounter(belenId);
+          if (data.publicado) {
+            await syncComments();
+            showToast('¡Comentario publicado!', 'fa-circle-check');
+          } else {
+            showToast('Recibido. Se publicará cuando se revise.', 'fa-hourglass-half');
+          }
+        } else {
+          showToast(data.motivo || 'No se pudo enviar el comentario', 'fa-ban');
+        }
+      } catch (e) {
+        showToast(`No se pudo enviar el comentario: ${e.message}`, 'fa-triangle-exclamation');
+      } finally {
+        state.isSendingComment = false;
+        if (btn) { btn.disabled = false; btn.textContent = 'Publicar comentario'; }
+      }
+    }
+
+    // ---- Me gusta por foto ----
+    const likeBusy = new Set();
+
+    function getLikeInfo(id) {
+      return state.likes[id] || { total: 0, liked: false };
+    }
+    function likeInner(id) {
+      const l = getLikeInfo(id);
+      return `<i class="${l.liked ? 'fa-solid' : 'fa-regular'} fa-heart"></i><span>${l.total}</span>`;
+    }
+    function likeClass(id, dark) {
+      const l = getLikeInfo(id);
+      const base = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold border transition active:scale-95 ';
+      if (l.liked) return base + 'bg-rose-600 text-white border-rose-600';
+      return base + (dark ? 'bg-white/10 text-rose-200 border-white/25' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100');
+    }
+    function likeButtonHtml(id, dark = false) {
+      const sid = escapeHtml(id);
+      return `<button type="button" data-like-foto="${sid}" data-like-dark="${dark ? '1' : '0'}" onclick="event.stopPropagation(); toggleLike('${sid}')" aria-label="Me gusta" class="${likeClass(id, dark)}">${likeInner(id)}</button>`;
+    }
+    function likeBadgeHtml(id, extraClass) {
+      if (!id) return '';
+      const l = getLikeInfo(id);
+      if (l.total <= 0) return '';
+      return `<span class="${extraClass} bg-night-950/80 text-rose-200 text-[10px] font-bold px-1.5 py-0.5 rounded-full inline-flex items-center gap-1"><i class="fa-solid fa-heart text-rose-400"></i>${l.total}</span>`;
+    }
+    function refreshLikeUI() {
+      document.querySelectorAll('[data-like-foto]').forEach(btn => {
+        const id = btn.dataset.likeFoto;
+        if (!id) return;
+        btn.className = likeClass(id, btn.dataset.likeDark === '1');
+        btn.innerHTML = likeInner(id);
+      });
+    }
+
+    async function syncLikes() {
+      if (!hasSupabaseConfig()) return;
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/get_likes`, {
+          method: 'POST',
+          headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ p_device: state.deviceId })
+        });
+        if (!res.ok) return;
+        const rows = await res.json();
+        const map = {};
+        rows.forEach(r => { map[r.foto_id] = { total: r.total, liked: r.liked }; });
+        state.likes = map;
+        refreshAll();
+      } catch (e) {
+        console.warn('No se pudieron cargar los me gusta:', e);
+      }
+    }
+
+    async function toggleLike(fotoId) {
+      if (!hasSupabaseConfig() || !fotoId || likeBusy.has(fotoId)) return;
+      likeBusy.add(fotoId);
+      const prev = getLikeInfo(fotoId);
+      state.likes[fotoId] = { total: Math.max(0, prev.total + (prev.liked ? -1 : 1)), liked: !prev.liked };
+      refreshLikeUI();
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/toggle_like`, {
+          method: 'POST',
+          headers: supabaseHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ p_foto: fotoId, p_device: state.deviceId })
+        });
+        if (!res.ok) throw new Error(`Error ${res.status}`);
+        const data = await res.json();
+        state.likes[fotoId] = { total: data.total, liked: data.liked };
+      } catch (e) {
+        state.likes[fotoId] = prev;
+        showToast('No se pudo guardar el me gusta', 'fa-triangle-exclamation');
+      } finally {
+        likeBusy.delete(fotoId);
+        refreshLikeUI();
+      }
+    }
+
+    // Ranking de fotos más votadas
+    function openLikesRanking() {
+      renderLikesRanking();
+      document.getElementById('likes-ranking').classList.remove('hidden');
+    }
+    function closeLikesRanking() {
+      document.getElementById('likes-ranking').classList.add('hidden');
+      renderGalleryView();
+    }
+    function renderLikesRanking() {
+      const list = document.getElementById('likes-ranking-list');
+      if (!list) return;
+      const items = [];
+      Object.keys(state.approvedPhotosByBelen).forEach(bid => {
+        const belen = BELENES_DATA.find(x => x.id === Number(bid));
+        state.approvedPhotosByBelen[bid].forEach(row => {
+          const total = getLikeInfo(row.id).total;
+          if (total > 0) items.push({ row, belen, total });
+        });
+      });
+      items.sort((a, b) => b.total - a.total || String(a.row.created_at).localeCompare(String(b.row.created_at)));
+      const top = items.slice(0, 15);
+      if (top.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">Todavía no hay fotos con me gusta. ¡Sé el primero en dar uno!</p>';
+        return;
+      }
+      const medal = i => (i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `${i + 1}`);
+      list.innerHTML = top.map((it, i) => {
+        const caption = String(it.row.comentario || '').replace(GALLERY_TAG, '') || (it.belen ? it.belen.name : '');
+        return `
+          <div class="flex items-center gap-3 bg-white border border-cream-200 rounded-xl p-2">
+            <span class="w-6 text-center text-sm font-bold text-slate-600 shrink-0">${medal(i)}</span>
+            <button type="button" onclick="openLightbox(${lightboxArgs(it.row.image_url, caption)}, ${escapeHtml(JSON.stringify(it.row.id))})" class="shrink-0 w-14 h-14 rounded-lg overflow-hidden bg-night-900">
+              <img src="${escapeHtml(it.row.image_url)}" alt="Foto" class="w-full h-full object-cover" loading="lazy" />
+            </button>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-bold text-night-900 truncate">#${it.row.belen_id} · ${escapeHtml(it.belen ? it.belen.name : 'Belén')}</p>
+              <p class="text-[11px] text-slate-500 line-clamp-1">${escapeHtml(caption)}</p>
+            </div>
+            ${likeButtonHtml(it.row.id)}
+          </div>`;
+      }).join('');
+    }
+
     // Todas las fotos de un belén: primero las de la galería (principal) y después las de los visitantes
     function getAllPhotosForBelen(belen) {
       const out = [];
       getOfficialPhotosForBelen(belen).forEach((p, i) => {
         const url = typeof p === 'string' ? p : p.url;
         const caption = typeof p === 'string' ? `Vista ${i + 1}` : (p.caption || `Vista ${i + 1}`);
-        out.push({ url, caption, visitor: false });
+        out.push({ id: typeof p === 'string' ? null : (p.id || null), url, caption, visitor: false });
       });
       getRetoPhotosForBelen(belen.id)
         .slice()
         .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))
         .forEach(ph => {
-          out.push({ url: ph.image_url, caption: ph.comentario ? ph.comentario : 'Foto de un visitante', visitor: true });
+          out.push({ id: ph.id, url: ph.image_url, caption: ph.comentario ? ph.comentario : 'Foto de un visitante', visitor: true });
         });
       // Si el administrador ha elegido portada, esa foto va la primera
       const portadaRow = getPortadaRowForBelen(belen.id);
@@ -1592,6 +1836,7 @@
       document.getElementById('pa-refresh').classList.remove('hidden');
       document.getElementById('pa-logout').classList.remove('hidden');
       document.getElementById('pa-sub').textContent = adminSession && adminSession.email ? adminSession.email : 'Administrador';
+      adminSetTab('photos');
       adminLoadPhotos();
     }
     function openAdminPanel() {
@@ -1722,6 +1967,89 @@
         await adminLoadPhotos();
         await syncApprovedPhotos();
         showToast(kind === 'borrar' ? 'Foto borrada' : 'Cambio guardado', 'fa-circle-check');
+      } catch (e) {
+        showToast('No se pudo completar la acción', 'fa-triangle-exclamation');
+      }
+    }
+
+    // ---- Administrador: comentarios ----
+    let adminTab = 'photos';
+    let adminComments = [];
+    let adminCommentFilter = 'all';
+
+    function adminSetTab(tab) {
+      adminTab = tab;
+      const on = 'bg-burgundy-800 text-white border-burgundy-800';
+      const off = 'bg-white text-slate-700 border-cream-200';
+      document.getElementById('pa-tab-photos').className = `py-2 rounded-xl border ${tab === 'photos' ? on : off}`;
+      document.getElementById('pa-tab-comments').className = `py-2 rounded-xl border ${tab === 'comments' ? on : off}`;
+      document.getElementById('pa-photos-view').classList.toggle('hidden', tab !== 'photos');
+      document.getElementById('pa-comments-view').classList.toggle('hidden', tab !== 'comments');
+      if (tab === 'comments') adminLoadComments();
+    }
+    function adminSetCommentFilter(f) { adminCommentFilter = f; adminRenderComments(); }
+
+    async function adminLoadComments() {
+      const list = document.getElementById('pc-list');
+      list.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">Cargando comentarios…</p>';
+      try {
+        const res = await adminFetch('/rest/v1/comentarios_belenes?select=id,belen_id,texto,aprobado,created_at&order=created_at.desc&limit=300');
+        if (!res.ok) throw new Error(`Error ${res.status}`);
+        adminComments = await res.json();
+        adminRenderComments();
+      } catch (e) {
+        if (adminSession) list.innerHTML = `<p class="text-xs text-rose-700 text-center py-6">No se pudieron cargar los comentarios (${escapeHtml(e.message)}).</p>`;
+      }
+    }
+
+    function adminRenderComments() {
+      const pending = adminComments.filter(c => !c.aprobado).length;
+      const on = 'bg-burgundy-800 text-white border-burgundy-800';
+      const off = 'bg-white text-slate-700 border-cream-200';
+      const fAll = document.getElementById('pc-f-all');
+      const fPen = document.getElementById('pc-f-pending');
+      fAll.className = `px-3 py-1.5 rounded-full font-semibold border ${adminCommentFilter === 'all' ? on : off}`;
+      fPen.className = `px-3 py-1.5 rounded-full font-semibold border ${adminCommentFilter === 'pending' ? on : off}`;
+      fAll.textContent = `Todos (${adminComments.length})`;
+      fPen.textContent = `Pendientes (${pending})`;
+      const shown = adminComments.filter(c => adminCommentFilter === 'all' || !c.aprobado);
+      const list = document.getElementById('pc-list');
+      if (shown.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">No hay comentarios que mostrar.</p>';
+        return;
+      }
+      list.innerHTML = shown.map(c => {
+        const b = BELENES_DATA.find(x => x.id === c.belen_id);
+        return `
+          <div class="bg-white border ${c.aprobado ? 'border-cream-200' : 'border-rose-300'} rounded-xl p-3 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <p class="text-[11px] font-bold text-night-900 truncate">#${c.belen_id} · ${escapeHtml(b ? b.name : 'Belén')}</p>
+              <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(timeAgo(c.created_at))}${c.aprobado ? '' : ' · <b class="text-rose-600">Pendiente</b>'}</span>
+            </div>
+            <p class="text-xs text-night-900 leading-snug break-words">${escapeHtml(c.texto)}</p>
+            <div class="grid grid-cols-2 gap-1.5 text-[11px] font-semibold">
+              <button onclick="adminCommentAction('${c.aprobado ? 'ocultar' : 'aprobar'}','${escapeHtml(c.id)}')" class="py-1.5 rounded-lg border ${c.aprobado ? 'bg-white text-night-900 border-cream-200' : 'bg-emerald-600 text-white border-emerald-600'}">${c.aprobado ? 'Ocultar' : 'Publicar'}</button>
+              <button onclick="adminCommentAction('borrar','${escapeHtml(c.id)}')" class="py-1.5 rounded-lg border bg-rose-50 text-rose-700 border-rose-200">Borrar</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function adminCommentAction(kind, id) {
+      try {
+        if (kind === 'borrar') {
+          if (!window.confirm('¿Borrar este comentario para siempre?')) return;
+          const del = await adminFetch(`/rest/v1/comentarios_belenes?id=eq.${id}`, { method: 'DELETE', headers: { 'Prefer': 'return=minimal' } });
+          if (!del.ok) throw new Error(`Error ${del.status}`);
+        } else {
+          const res = await adminFetch(`/rest/v1/comentarios_belenes?id=eq.${id}`, {
+            method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: JSON.stringify({ aprobado: kind === 'aprobar' })
+          });
+          if (!res.ok) throw new Error(`Error ${res.status}`);
+        }
+        await adminLoadComments();
+        await syncComments();
+        showToast(kind === 'borrar' ? 'Comentario borrado' : 'Cambio guardado', 'fa-circle-check');
       } catch (e) {
         showToast('No se pudo completar la acción', 'fa-triangle-exclamation');
       }
@@ -2251,6 +2579,7 @@
             <span class="absolute top-2.5 left-2.5 bg-night-950/80 text-gold-300 border border-gold-400/30 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
               #${belen.id} · ${belen.category}
             </span>
+            ${likeBadgeHtml(cover.id, 'absolute top-2.5 right-2.5')}
             ${photos.length > 1 ? `
               <span class="absolute bottom-2.5 left-2.5 bg-night-950/80 text-white text-[11px] font-semibold px-2.5 py-1 rounded-full flex items-center gap-1">
                 <i class="fa-solid fa-images text-gold-400"></i>${photos.length} fotos
@@ -2274,8 +2603,9 @@
                   </p>
                   <div class="flex gap-2 overflow-x-auto pb-1">
                     ${thumbs.map(t => `
-                      <button onclick="openBelenGallery(${idx}, ${t.i})" aria-label="Ver foto de visitante" class="shrink-0 w-16 h-16 rounded-lg overflow-hidden border border-cream-200 bg-night-900 active:scale-95 transition">
+                      <button onclick="openBelenGallery(${idx}, ${t.i})" aria-label="Ver foto de visitante" class="relative shrink-0 w-16 h-16 rounded-lg overflow-hidden border border-cream-200 bg-night-900 active:scale-95 transition">
                         <img src="${escapeHtml(t.ph.url)}" alt="Foto de un visitante" class="w-full h-full object-cover" loading="lazy" />
+                        ${likeBadgeHtml(t.ph.id, 'absolute bottom-0.5 right-0.5')}
                       </button>
                     `).join('')}
                   </div>
@@ -2360,6 +2690,17 @@
       const current = lightboxGallery[lightboxIndex];
       if (!img || !current) return;
       img.src = current.url;
+      const likeBtn = document.getElementById('lightbox-like');
+      if (likeBtn) {
+        if (current.id) {
+          likeBtn.dataset.likeFoto = current.id;
+          likeBtn.className = likeClass(current.id, true);
+          likeBtn.innerHTML = likeInner(current.id);
+        } else {
+          likeBtn.dataset.likeFoto = '';
+          likeBtn.className = 'hidden mt-1';
+        }
+      }
       if (cap) {
         cap.textContent = current.caption || '';
         cap.classList.toggle('hidden', !current.caption);
@@ -2383,6 +2724,7 @@
       const card = galleryCards[idx];
       if (!card) return;
       lightboxGallery = card.photos.map(ph => ({
+        id: ph.id || null,
         url: ph.url,
         caption: ph.visitor
           ? `${card.belen.name} — Foto de un visitante${ph.caption && ph.caption !== 'Foto de un visitante' ? ': ' + ph.caption : ''}`
@@ -2393,10 +2735,10 @@
       document.getElementById('lightbox-modal').classList.remove('hidden');
     }
 
-    function openLightbox(src, caption = '') {
+    function openLightbox(src, caption = '', fotoId = null) {
       const modal = document.getElementById('lightbox-modal');
       if (!modal) return;
-      lightboxGallery = [{ url: src, caption }];
+      lightboxGallery = [{ id: fotoId, url: src, caption }];
       lightboxIndex = 0;
       renderLightboxFrame();
       modal.classList.remove('hidden');
@@ -2405,6 +2747,7 @@
     function closeLightbox() {
       const modal = document.getElementById('lightbox-modal');
       if (modal) modal.classList.add('hidden');
+      renderGalleryView();
     }
 
     document.addEventListener('keydown', (e) => {
@@ -2545,9 +2888,10 @@
           ` : `
             <div class="grid grid-cols-2 gap-2.5">
               ${approvedPhotos.map(photo => `
-                <figure onclick="openLightbox(${lightboxArgs(photo.image_url, photo.comentario || belen.name)})" class="rounded-xl overflow-hidden border border-cream-200 bg-cream-50 cursor-pointer group">
+                <figure onclick="openLightbox(${lightboxArgs(photo.image_url, photo.comentario || belen.name)}, ${escapeHtml(JSON.stringify(photo.id))})" class="rounded-xl overflow-hidden border border-cream-200 bg-cream-50 cursor-pointer group">
                   <img src="${escapeHtml(photo.image_url)}" alt="Foto aprobada de ${escapeHtml(belen.name)}" class="w-full aspect-4/3 object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
-                  ${photo.comentario ? `<figcaption class="p-2 text-[11px] text-slate-700 leading-snug">${escapeHtml(photo.comentario)}</figcaption>` : ''}
+                  ${photo.comentario ? `<figcaption class="p-2 pb-1 text-[11px] text-slate-700 leading-snug">${escapeHtml(photo.comentario)}</figcaption>` : ''}
+                  <div class="px-2 pb-2 pt-1">${likeButtonHtml(photo.id)}</div>
                 </figure>
               `).join('')}
             </div>
@@ -2570,6 +2914,25 @@
           <div class="space-y-2">
             <label class="block text-[11px] font-semibold text-night-800">Comentario o detalle observado (opcional):</label>
             <input id="mod-note-${belen.id}" type="text" maxlength="180" placeholder="Ej: Detalle del portal y permiso pedido..." class="w-full px-3 py-1.5 rounded-xl border border-cream-200 text-xs bg-cream-50 focus:outline-none focus:border-burgundy-700" />
+          </div>
+        </div>
+
+        <!-- COMENTARIOS DEL BELÉN -->
+        <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-serif font-bold text-sm text-night-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-comments text-burgundy-700"></i> Comentarios
+            </h3>
+            <span id="comments-count-${belen.id}" class="text-[11px] text-slate-500">${(state.comments[belen.id] || []).length}</span>
+          </div>
+          <div id="comments-list-${belen.id}" class="space-y-2">${renderCommentsListHtml(belen.id)}</div>
+          <div class="space-y-1.5 pt-2.5 border-t border-cream-200">
+            <textarea id="comment-input-${belen.id}" maxlength="280" rows="3" oninput="updateCommentCounter(${belen.id})" placeholder="Cuéntanos qué te ha parecido este belén…" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-xs bg-cream-50 focus:outline-none focus:ring-2 focus:ring-burgundy-300 resize-none"></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <span id="comment-counter-${belen.id}" class="text-[10px] text-slate-400">0 / 280</span>
+              <button id="comment-send-${belen.id}" onclick="submitComment(${belen.id})" class="px-3.5 py-1.5 rounded-xl bg-burgundy-800 hover:bg-burgundy-700 text-white text-xs font-semibold active:scale-95 transition">Publicar comentario</button>
+            </div>
+            <p class="text-[10px] text-slate-500 leading-snug">Sin nombre. No se admiten enlaces, teléfonos ni datos personales. Se revisa automáticamente antes de publicarse.</p>
           </div>
         </div>
       `;
@@ -2873,6 +3236,7 @@
       if (location.hash === '#admin') openAdminPanel();
       syncSharedVotes();
       syncApprovedPhotos();
+      syncComments();
       initPublicVisitCounter();
 
       ['detail-modal', 'ranking-modal', 'admin-modal'].forEach(modalId => {
