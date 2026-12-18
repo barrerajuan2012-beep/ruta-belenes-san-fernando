@@ -322,6 +322,7 @@
       </div>
       <div class="flex flex-wrap items-center justify-center gap-x-2 text-[10px] text-cream-200/55 leading-tight">
         <span>Guía ciudadana no oficial · Pide permiso antes de fotografiar</span>
+        <button onclick="openAdminPanel()" aria-label="Acceso administrador" class="text-cream-200/35 hover:text-gold-400 px-1"><i class="fa-solid fa-lock text-[9px]"></i></button>
         <button id="footer-admin-btn" onclick="openAdminModal()" class="hidden text-gold-400 hover:underline font-medium">
           · <i class="fa-solid fa-sliders mr-0.5"></i>JSON
         </button>
@@ -382,6 +383,42 @@
         </button>
       </div>
       <div id="admin-body" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <!-- PANEL DE ADMINISTRACIÓN (solo con usuario de Supabase) -->
+  <div id="photo-admin" class="fixed inset-0 z-40 hidden bg-cream-50 overflow-y-auto">
+    <div class="sticky top-0 z-10 bg-night-950 text-cream-50 px-4 pb-3 flex items-center justify-between gap-3 border-b border-gold-500/30" style="padding-top: calc(env(safe-area-inset-top, 0px) + 12px);">
+      <div class="min-w-0">
+        <p class="font-serif font-bold text-base text-gold-300 leading-tight">Panel de administración</p>
+        <p id="pa-sub" class="text-[11px] text-cream-200/70 truncate">Acceso privado</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="pa-refresh" onclick="adminLoadPhotos()" class="hidden w-9 h-9 rounded-full bg-white/10 text-gold-300 flex items-center justify-center" aria-label="Recargar"><i class="fa-solid fa-rotate"></i></button>
+        <button id="pa-logout" onclick="adminLogout()" class="hidden px-3 h-9 rounded-full bg-white/10 text-cream-100 text-xs font-semibold">Salir</button>
+        <button onclick="closeAdminPanel()" class="w-9 h-9 rounded-full bg-white/10 text-cream-100 flex items-center justify-center" aria-label="Cerrar panel"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+    </div>
+
+    <div id="pa-login" class="p-5 max-w-sm mx-auto mt-6 space-y-3">
+      <div class="text-center space-y-1">
+        <i class="fa-solid fa-lock text-2xl text-burgundy-800"></i>
+        <h2 class="font-serif font-bold text-lg text-night-900">Entrar como administrador</h2>
+        <p class="text-xs text-slate-500">Solo para gestionar las fotos de la guía.</p>
+      </div>
+      <input id="pa-email" type="email" autocomplete="username" placeholder="Correo" class="w-full rounded-xl border border-cream-200 bg-white px-3.5 py-2.5 text-sm" />
+      <input id="pa-pass" type="password" autocomplete="current-password" placeholder="Contraseña" onkeydown="if(event.key==='Enter')adminLogin()" class="w-full rounded-xl border border-cream-200 bg-white px-3.5 py-2.5 text-sm" />
+      <p id="pa-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+      <button id="pa-login-btn" onclick="adminLogin()" class="w-full rounded-xl bg-burgundy-800 text-white py-2.5 text-sm font-semibold active:scale-95 transition">Entrar</button>
+    </div>
+
+    <div id="pa-main" class="hidden p-3 max-w-3xl mx-auto space-y-3 pb-24">
+      <div class="flex items-center gap-2 text-xs">
+        <button id="pa-f-all" onclick="adminSetFilter('all')" class="px-3 py-1.5 rounded-full font-semibold border"></button>
+        <button id="pa-f-pending" onclick="adminSetFilter('pending')" class="px-3 py-1.5 rounded-full font-semibold border"></button>
+      </div>
+      <p class="text-[11px] text-slate-500 leading-snug">Pulsa <b>Portada</b> para elegir la foto principal de un belén (sustituye a la de la galería). <b>Ocultar</b> la quita de la app sin borrarla.</p>
+      <div id="pa-list" class="space-y-4"></div>
     </div>
   </div>
 
@@ -1060,7 +1097,7 @@
       if (!hasSupabaseConfig()) return;
       try {
         const res = await fetch(
-          `${SUPABASE_URL}/rest/v1/fotos_belenes?aprobada=eq.true&select=id,belen_id,image_url,comentario,created_at&order=created_at.desc`,
+          `${SUPABASE_URL}/rest/v1/fotos_belenes?aprobada=eq.true&select=id,belen_id,image_url,comentario,portada,created_at&order=created_at.desc`,
           { headers: supabaseHeaders() }
         );
         if (!res.ok) return;
@@ -1127,6 +1164,11 @@
       return escapeHtml(JSON.stringify(String(url ?? ''))) + ', ' + escapeHtml(JSON.stringify(String(caption ?? '')));
     }
 
+    // Foto que el administrador ha elegido como portada de un belén (si la hay)
+    function getPortadaRowForBelen(belenId) {
+      return getApprovedPhotosForBelen(belenId).find(ph => ph.portada === true) || null;
+    }
+
     // Todas las fotos de un belén: primero las de la galería (principal) y después las de los visitantes
     function getAllPhotosForBelen(belen) {
       const out = [];
@@ -1141,6 +1183,20 @@
         .forEach(ph => {
           out.push({ url: ph.image_url, caption: ph.comentario ? ph.comentario : 'Foto de un visitante', visitor: true });
         });
+      // Si el administrador ha elegido portada, esa foto va la primera
+      const portadaRow = getPortadaRowForBelen(belen.id);
+      if (portadaRow) {
+        const at = out.findIndex(x => x.url === portadaRow.image_url);
+        if (at > 0) {
+          const [chosen] = out.splice(at, 1);
+          chosen.visitor = false;
+          chosen.caption = String(chosen.caption || '').replace(GALLERY_TAG, '') || belen.name;
+          out.unshift(chosen);
+        } else if (at === 0) {
+          out[0].visitor = false;
+          out[0].caption = String(out[0].caption || '').replace(GALLERY_TAG, '') || belen.name;
+        }
+      }
       return out;
     }
 
@@ -1467,6 +1523,210 @@
       window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
 
+    // ---- Administrador (inicio de sesión con Supabase Auth) ----
+    const ADMIN_SESSION_KEY = 'sf_belenes_admin_session_v1';
+    let adminSession = null;
+    let adminPhotos = [];
+    let adminFilter = 'all';
+
+    function adminReadSession() {
+      try { adminSession = JSON.parse(localStorage.getItem(ADMIN_SESSION_KEY) || 'null'); } catch (_) { adminSession = null; }
+    }
+    function adminSaveSession(sess) {
+      adminSession = sess;
+      try {
+        if (sess) localStorage.setItem(ADMIN_SESSION_KEY, JSON.stringify(sess));
+        else localStorage.removeItem(ADMIN_SESSION_KEY);
+      } catch (_) {}
+    }
+    async function adminAuthRequest(grant, body) {
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=${grant}`, {
+        method: 'POST',
+        headers: { 'apikey': SUPABASE_ANON_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error_description || data.msg || data.message || `Error ${res.status}`);
+      return {
+        access_token: data.access_token,
+        refresh_token: data.refresh_token,
+        expires_at: Date.now() + (data.expires_in || 3600) * 1000 - 60000,
+        email: (data.user && data.user.email) || ''
+      };
+    }
+    async function adminToken() {
+      if (!adminSession) throw new Error('Sin sesión');
+      if (Date.now() > adminSession.expires_at) {
+        const fresh = await adminAuthRequest('refresh_token', { refresh_token: adminSession.refresh_token });
+        if (!fresh.email) fresh.email = adminSession.email;
+        adminSaveSession(fresh);
+      }
+      return adminSession.access_token;
+    }
+    async function adminFetch(path, opts = {}) {
+      const token = await adminToken();
+      const res = await fetch(`${SUPABASE_URL}${path}`, {
+        ...opts,
+        headers: { 'apikey': SUPABASE_ANON_KEY, 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json', ...(opts.headers || {}) }
+      });
+      if (res.status === 401) {
+        adminSaveSession(null);
+        adminShowLogin('La sesión ha caducado. Entra de nuevo.');
+        throw new Error('Sesión caducada');
+      }
+      return res;
+    }
+
+    function adminShowLogin(msg) {
+      document.getElementById('pa-login').classList.remove('hidden');
+      document.getElementById('pa-main').classList.add('hidden');
+      document.getElementById('pa-refresh').classList.add('hidden');
+      document.getElementById('pa-logout').classList.add('hidden');
+      document.getElementById('pa-sub').textContent = 'Acceso privado';
+      const err = document.getElementById('pa-error');
+      if (msg) { err.textContent = msg; err.classList.remove('hidden'); } else { err.classList.add('hidden'); }
+    }
+    function adminShowMain() {
+      document.getElementById('pa-login').classList.add('hidden');
+      document.getElementById('pa-main').classList.remove('hidden');
+      document.getElementById('pa-refresh').classList.remove('hidden');
+      document.getElementById('pa-logout').classList.remove('hidden');
+      document.getElementById('pa-sub').textContent = adminSession && adminSession.email ? adminSession.email : 'Administrador';
+      adminLoadPhotos();
+    }
+    function openAdminPanel() {
+      adminReadSession();
+      document.getElementById('photo-admin').classList.remove('hidden');
+      if (adminSession) adminShowMain(); else adminShowLogin();
+    }
+    function closeAdminPanel() {
+      document.getElementById('photo-admin').classList.add('hidden');
+      if (location.hash === '#admin') history.replaceState(null, '', location.pathname + location.search);
+    }
+    async function adminLogin() {
+      const email = document.getElementById('pa-email').value.trim();
+      const pass = document.getElementById('pa-pass').value;
+      const btn = document.getElementById('pa-login-btn');
+      if (!email || !pass) { adminShowLogin('Escribe el correo y la contraseña.'); return; }
+      btn.disabled = true; btn.textContent = 'Entrando…';
+      try {
+        const sess = await adminAuthRequest('password', { email, password: pass });
+        adminSaveSession(sess);
+        document.getElementById('pa-pass').value = '';
+        adminShowMain();
+      } catch (e) {
+        adminShowLogin('Correo o contraseña incorrectos.');
+      } finally {
+        btn.disabled = false; btn.textContent = 'Entrar';
+      }
+    }
+    function adminLogout() {
+      adminSaveSession(null);
+      adminPhotos = [];
+      adminShowLogin();
+      showToast('Sesión cerrada', 'fa-lock');
+    }
+    function adminSetFilter(f) { adminFilter = f; adminRender(); }
+
+    async function adminLoadPhotos() {
+      const list = document.getElementById('pa-list');
+      list.innerHTML = '<p class="text-xs text-slate-500 text-center py-6">Cargando fotos…</p>';
+      try {
+        const res = await adminFetch('/rest/v1/fotos_belenes?select=id,belen_id,image_url,comentario,aprobada,portada,created_at&order=belen_id.asc,created_at.asc');
+        if (!res.ok) throw new Error(`Error ${res.status}`);
+        adminPhotos = await res.json();
+        adminRender();
+      } catch (e) {
+        if (adminSession) list.innerHTML = `<p class="text-xs text-rose-700 text-center py-6">No se pudieron cargar las fotos (${escapeHtml(e.message)}).</p>`;
+      }
+    }
+
+    function adminRender() {
+      const pending = adminPhotos.filter(p => !p.aprobada).length;
+      const fAll = document.getElementById('pa-f-all');
+      const fPen = document.getElementById('pa-f-pending');
+      const on = 'bg-burgundy-800 text-white border-burgundy-800';
+      const off = 'bg-white text-slate-700 border-cream-200';
+      fAll.className = `px-3 py-1.5 rounded-full font-semibold border ${adminFilter === 'all' ? on : off}`;
+      fPen.className = `px-3 py-1.5 rounded-full font-semibold border ${adminFilter === 'pending' ? on : off}`;
+      fAll.textContent = `Todas (${adminPhotos.length})`;
+      fPen.textContent = `Pendientes (${pending})`;
+
+      const shown = adminPhotos.filter(p => adminFilter === 'all' || !p.aprobada);
+      const list = document.getElementById('pa-list');
+      if (shown.length === 0) {
+        list.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">No hay fotos que mostrar.</p>';
+        return;
+      }
+      const byBelen = {};
+      shown.forEach(p => { (byBelen[p.belen_id] = byBelen[p.belen_id] || []).push(p); });
+      list.innerHTML = Object.keys(byBelen).map(Number).sort((a, b) => a - b).map(id => {
+        const b = BELENES_DATA.find(x => x.id === id);
+        const photos = byBelen[id];
+        return `
+          <section class="bg-white border border-cream-200 rounded-2xl p-3 space-y-2.5">
+            <h3 class="font-serif font-bold text-sm text-night-900">#${id} · ${escapeHtml(b ? b.name : 'Belén')} <span class="text-[11px] font-sans font-normal text-slate-500">(${photos.length})</span></h3>
+            <div class="grid grid-cols-2 gap-2.5">
+              ${photos.map(ph => `
+                <div class="rounded-xl border ${ph.portada ? 'border-gold-500 ring-2 ring-gold-400/50' : 'border-cream-200'} overflow-hidden bg-cream-50 flex flex-col">
+                  <div class="relative aspect-[4/3] bg-night-900" onclick="openLightbox(${lightboxArgs(ph.image_url, ph.comentario || '')})">
+                    <img src="${escapeHtml(ph.image_url)}" alt="Foto" class="w-full h-full object-cover" loading="lazy" />
+                    ${ph.portada ? '<span class="absolute top-1.5 left-1.5 bg-gold-500 text-night-950 text-[10px] font-bold px-2 py-0.5 rounded-full"><i class="fa-solid fa-star mr-0.5"></i>Portada</span>' : ''}
+                    ${!ph.aprobada ? '<span class="absolute top-1.5 right-1.5 bg-rose-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">Pendiente</span>' : ''}
+                  </div>
+                  <p class="px-2 pt-1.5 text-[10px] text-slate-600 leading-snug line-clamp-2 min-h-[1.6rem]">${escapeHtml(ph.comentario || '')}</p>
+                  <div class="p-2 grid grid-cols-3 gap-1.5 text-[10px] font-semibold">
+                    <button onclick="adminAction('portada','${escapeHtml(ph.id)}')" ${ph.aprobada ? '' : 'disabled'} class="py-1.5 rounded-lg border ${ph.portada ? 'bg-gold-500 text-night-950 border-gold-500' : 'bg-white text-night-900 border-cream-200'} disabled:opacity-40">${ph.portada ? 'Quitar' : 'Portada'}</button>
+                    <button onclick="adminAction('${ph.aprobada ? 'ocultar' : 'aprobar'}','${escapeHtml(ph.id)}')" class="py-1.5 rounded-lg border ${ph.aprobada ? 'bg-white text-night-900 border-cream-200' : 'bg-emerald-600 text-white border-emerald-600'}">${ph.aprobada ? 'Ocultar' : 'Publicar'}</button>
+                    <button onclick="adminAction('borrar','${escapeHtml(ph.id)}')" class="py-1.5 rounded-lg border bg-rose-50 text-rose-700 border-rose-200">Borrar</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </section>`;
+      }).join('');
+    }
+
+    async function adminPatch(filter, body) {
+      const res = await adminFetch(`/rest/v1/fotos_belenes?${filter}`, {
+        method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: JSON.stringify(body)
+      });
+      if (!res.ok) throw new Error(`Error ${res.status}`);
+    }
+
+    async function adminAction(kind, id) {
+      const ph = adminPhotos.find(p => p.id === id);
+      if (!ph) return;
+      try {
+        if (kind === 'portada') {
+          if (ph.portada) {
+            await adminPatch(`id=eq.${id}`, { portada: false });
+          } else {
+            await adminPatch(`belen_id=eq.${ph.belen_id}&portada=eq.true`, { portada: false });
+            await adminPatch(`id=eq.${id}`, { portada: true });
+          }
+        } else if (kind === 'aprobar') {
+          await adminPatch(`id=eq.${id}`, { aprobada: true });
+        } else if (kind === 'ocultar') {
+          await adminPatch(`id=eq.${id}`, { aprobada: false, portada: false });
+        } else if (kind === 'borrar') {
+          if (!window.confirm('¿Borrar esta foto para siempre?')) return;
+          const del = await adminFetch(`/rest/v1/fotos_belenes?id=eq.${id}`, { method: 'DELETE', headers: { 'Prefer': 'return=minimal' } });
+          if (!del.ok) throw new Error(`Error ${del.status}`);
+          const m = String(ph.image_url).match(/\/object\/public\/fotos-belenes\/(.+)$/);
+          if (m) {
+            const objPath = m[1].split('/').map(encodeURIComponent).join('/');
+            await adminFetch(`/storage/v1/object/fotos-belenes/${objPath}`, { method: 'DELETE' }).catch(() => {});
+          }
+        }
+        await adminLoadPhotos();
+        await syncApprovedPhotos();
+        showToast(kind === 'borrar' ? 'Foto borrada' : 'Cambio guardado', 'fa-circle-check');
+      } catch (e) {
+        showToast('No se pudo completar la acción', 'fa-triangle-exclamation');
+      }
+    }
+
     // ---- Compartir e instalar ----
     const SHARE_URL = 'https://barrerajuan2012-beep.github.io/ruta-belenes-san-fernando/';
     const INSTALL_DISMISS_KEY = 'sf_belenes_install_dismissed_v1';
@@ -1778,6 +2038,13 @@
         const status = checkOpenStatus(belen);
         const officialPhotos = getOfficialPhotosForBelen(belen);
         const approvedPhotos = getRetoPhotosForBelen(belen.id);
+        const portadaRow = getPortadaRowForBelen(belen.id);
+        const listCover = portadaRow
+          ? { url: portadaRow.image_url, caption: String(portadaRow.comentario || '').replace(GALLERY_TAG, '') || 'Galería del belén' }
+          : (officialPhotos.length > 0
+              ? { url: typeof officialPhotos[0] === 'string' ? officialPhotos[0] : officialPhotos[0].url,
+                  caption: typeof officialPhotos[0] === 'string' ? 'Galería del belén' : (officialPhotos[0].caption || 'Galería del belén') }
+              : null);
         const draftPhotos = getDraftPhotosForBelen(belen.id);
         const totalPhotoCount = officialPhotos.length + approvedPhotos.length + draftPhotos.length;
         const mapsUrl = getCoordinatesMapsUrl(belen);
@@ -1813,11 +2080,11 @@
               </button>
             </div>
 
-            ${officialPhotos.length > 0 ? `
+            ${listCover ? `
               <div onclick="openDetailModal(${belen.id})" class="mb-2.5 relative rounded-xl overflow-hidden border border-cream-200 aspect-[16/9] bg-night-900 cursor-pointer group">
-                <img src="${typeof officialPhotos[0] === 'string' ? officialPhotos[0] : officialPhotos[0].url}" alt="${belen.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
+                <img src="${escapeHtml(listCover.url)}" alt="${belen.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy" />
                 <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-night-950/90 via-night-950/40 to-transparent px-3 py-2 flex items-center justify-between gap-2 text-white">
-                  <span class="text-[11px] font-medium truncate">${typeof officialPhotos[0] === 'string' ? 'Galería del belén' : (officialPhotos[0].caption || 'Galería del belén')}</span>
+                  <span class="text-[11px] font-medium truncate">${escapeHtml(listCover.caption)}</span>
                   <span class="text-[10px] bg-gold-500 text-night-950 font-bold px-2 py-0.5 rounded-full shrink-0">Ver galería</span>
                 </div>
               </div>
@@ -2603,6 +2870,7 @@
       refreshAll();
       fitMapHeight();
       initInstallUI();
+      if (location.hash === '#admin') openAdminPanel();
       syncSharedVotes();
       syncApprovedPhotos();
       initPublicVisitCounter();
