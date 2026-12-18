@@ -300,11 +300,9 @@
           <span id="gallery-count-badge" class="bg-gold-500 text-night-950 text-xs font-bold px-3 py-1 rounded-full">
             0 fotos
           </span>
-          <button onclick="openLikesRanking()" class="inline-flex items-center gap-1 bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-full active:scale-95 transition">
-            <i class="fa-solid fa-heart"></i>Más votadas
-          </button>
         </div>
       </div>
+      <div id="gallery-top-liked"></div>
       <div id="gallery-grid-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </div>
 
@@ -926,6 +924,7 @@
       approvedPhotosByBelen: {},
       likes: {},
       comments: {},
+      commentsExpanded: {},
       isSendingComment: false,
       localDraftPhotosByBelen: {},
       activeView: 'map',
@@ -1222,12 +1221,22 @@
       if (list.length === 0) {
         return '<p class="text-xs text-slate-500 bg-cream-50 border border-cream-200 rounded-xl p-3 text-center">Todavía no hay comentarios. ¡Escribe el primero!</p>';
       }
-      const shown = list.slice(0, 30);
-      return shown.map(c => `
+      const expanded = !!state.commentsExpanded[belenId];
+      const shown = list.slice(0, expanded ? 30 : 3);
+      const items = shown.map(c => `
         <div class="bg-cream-50 border border-cream-200 rounded-xl px-3 py-2">
           <p class="text-xs text-night-900 leading-snug break-words">${escapeHtml(c.texto)}</p>
           <p class="text-[10px] text-slate-400 mt-1">${escapeHtml(timeAgo(c.created_at))}</p>
-        </div>`).join('') + (list.length > shown.length ? `<p class="text-[10px] text-slate-400 text-center">y ${list.length - shown.length} comentarios más antiguos</p>` : '');
+        </div>`).join('');
+      const toggle = list.length > 3
+        ? `<button onclick="toggleCommentsExpanded(${belenId})" class="w-full text-[11px] font-semibold text-burgundy-800 py-1.5 rounded-lg hover:bg-burgundy-50">${expanded ? 'Ver menos' : `Ver los ${list.length} comentarios`}</button>`
+        : '';
+      const more = expanded && list.length > 30 ? `<p class="text-[10px] text-slate-400 text-center">y ${list.length - 30} comentarios más antiguos</p>` : '';
+      return items + more + toggle;
+    }
+    function toggleCommentsExpanded(belenId) {
+      state.commentsExpanded[belenId] = !state.commentsExpanded[belenId];
+      updateCommentsView(belenId);
     }
     function updateCommentsView(belenId) {
       const el = document.getElementById(`comments-list-${belenId}`);
@@ -2475,6 +2484,11 @@
                 <i class="fa-solid fa-camera"></i>
                 <span>${totalPhotoCount > 0 ? `Fotos (${totalPhotoCount})` : 'Galería / Fotos'}</span>
               </button>
+
+              <button onclick="openDetailModal(${belen.id}, 'comments')" class="py-2 px-3 rounded-xl bg-burgundy-800 hover:bg-burgundy-700 text-white text-xs font-semibold flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-comment-dots"></i>
+                <span>${(state.comments[belen.id] || []).length > 0 ? `Comentarios (${(state.comments[belen.id] || []).length})` : 'Comentar'}</span>
+              </button>
             </div>
           </article>
         `;
@@ -2538,10 +2552,48 @@
       }
     }
 
+    // Banner de la foto más votada (arriba de la Galería)
+    function renderTopLikedBanner() {
+      const el = document.getElementById('gallery-top-liked');
+      if (!el) return;
+      let best = null;
+      Object.keys(state.approvedPhotosByBelen).forEach(bid => {
+        state.approvedPhotosByBelen[bid].forEach(row => {
+          const total = getLikeInfo(row.id).total;
+          if (total > 0 && (!best || total > best.total || (total === best.total && String(row.created_at) < String(best.row.created_at)))) {
+            best = { row, total, belen: BELENES_DATA.find(x => x.id === Number(bid)) };
+          }
+        });
+      });
+      if (!best) {
+        el.innerHTML = `
+          <button onclick="openLikesRanking()" class="w-full text-left bg-gradient-to-r from-rose-700 to-burgundy-800 text-white rounded-2xl p-3.5 shadow-sm flex items-center gap-3 active:scale-[0.99] transition">
+            <span class="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center text-xl shrink-0"><i class="fa-solid fa-heart"></i></span>
+            <span class="flex-1 min-w-0">
+              <span class="block text-sm font-serif font-bold">Fotos más votadas</span>
+              <span class="block text-xs text-rose-100">Dale ❤ a tus fotos favoritas y mira el ranking.</span>
+            </span>
+            <span class="shrink-0 bg-white text-rose-700 text-xs font-bold px-3 py-1.5 rounded-full">Ver ranking</span>
+          </button>`;
+        return;
+      }
+      el.innerHTML = `
+        <button onclick="openLikesRanking()" class="w-full text-left bg-gradient-to-r from-rose-700 to-burgundy-800 text-white rounded-2xl p-3 shadow-sm flex items-center gap-3 active:scale-[0.99] transition">
+          <img src="${escapeHtml(best.row.image_url)}" alt="Foto más votada" class="w-16 h-16 rounded-xl object-cover border-2 border-white/30 shrink-0" />
+          <span class="flex-1 min-w-0">
+            <span class="block text-[10px] uppercase tracking-wider font-bold text-rose-200">Foto más votada</span>
+            <span class="block text-sm font-serif font-bold truncate">#${best.row.belen_id} · ${escapeHtml(best.belen ? best.belen.name : 'Belén')}</span>
+            <span class="block text-xs text-rose-100"><i class="fa-solid fa-heart mr-1"></i>${best.total} ${best.total === 1 ? 'me gusta' : 'me gusta'}</span>
+          </span>
+          <span class="shrink-0 bg-white text-rose-700 text-xs font-bold px-3 py-1.5 rounded-full">Ver ranking</span>
+        </button>`;
+    }
+
     function renderGalleryView() {
       const container = document.getElementById('gallery-grid-container');
       const badge = document.getElementById('gallery-count-badge');
       if (!container) return;
+      renderTopLikedBanner();
 
       const cards = [];
       getFilteredBelenes().forEach(belen => {
@@ -2596,6 +2648,9 @@
               </h3>
               <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(coverCaption)}</p>
               <p class="text-[11px] text-slate-500 mt-1"><i class="fa-solid fa-location-dot text-burgundy-700 mr-1"></i>${belen.address}</p>
+              <button onclick="openDetailModal(${belen.id}, 'comments')" class="mt-1.5 text-[11px] font-semibold text-burgundy-800 hover:underline">
+                <i class="fa-regular fa-comment mr-1"></i>${(state.comments[belen.id] || []).length > 0 ? `${(state.comments[belen.id] || []).length} ${(state.comments[belen.id] || []).length === 1 ? 'comentario' : 'comentarios'} · Escribe el tuyo` : 'Sé el primero en comentar'}
+              </button>
               ${thumbs.length > 0 ? `
                 <div class="mt-3 pt-2.5 border-t border-cream-200">
                   <p class="text-[11px] font-semibold text-slate-600 mb-1.5">
@@ -2758,7 +2813,8 @@
       else if (e.key === 'ArrowRight') stepLightbox(1);
     });
 
-    function openDetailModal(id) {
+    function openDetailModal(id, section = null) {
+      const sameModalOpen = state.activeModalId === id && !document.getElementById('detail-modal').classList.contains('hidden');
       state.activeModalId = id;
       const belen = BELENES_DATA.find(b => b.id === id);
       if (!belen) return;
@@ -2776,7 +2832,13 @@
         `${belen.category}${belen.subcategory ? ' · ' + belen.subcategory : ''} · #${belen.id}`;
       document.getElementById('modal-title').textContent = belen.name;
 
-      document.getElementById('modal-body').innerHTML = `
+      const modalBodyEl = document.getElementById('modal-body');
+      const keepScroll = sameModalOpen ? modalBodyEl.scrollTop : 0;
+      const prevCommentEl = document.getElementById(`comment-input-${id}`);
+      const keepComment = sameModalOpen && prevCommentEl ? prevCommentEl.value : '';
+      const prevNoteEl = document.getElementById(`mod-note-${id}`);
+      const keepNote = sameModalOpen && prevNoteEl ? prevNoteEl.value : '';
+      modalBodyEl.innerHTML = `
         <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-2">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border ${status.badgeClass}">${status.label}</span>
@@ -2821,6 +2883,25 @@
             <i class="fa-solid fa-diamond-turn-right text-gold-400 text-sm"></i>
             <span>Cómo llegar</span>
           </a>
+        </div>
+
+        <!-- COMENTARIOS DEL BELÉN -->
+        <div id="comments-section-${belen.id}" class="bg-white border-2 border-burgundy-200 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-serif font-bold text-sm text-night-900 flex items-center gap-1.5">
+              <i class="fa-solid fa-comments text-burgundy-700"></i> Comentarios
+            </h3>
+            <span id="comments-count-${belen.id}" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-burgundy-50 text-burgundy-800 border border-burgundy-200">${(state.comments[belen.id] || []).length}</span>
+          </div>
+          <div id="comments-list-${belen.id}" class="space-y-2">${renderCommentsListHtml(belen.id)}</div>
+          <div class="space-y-1.5 pt-2.5 border-t border-cream-200">
+            <textarea id="comment-input-${belen.id}" maxlength="280" rows="3" oninput="updateCommentCounter(${belen.id})" placeholder="Cuéntanos qué te ha parecido este belén…" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-xs bg-cream-50 focus:outline-none focus:ring-2 focus:ring-burgundy-300 resize-none"></textarea>
+            <div class="flex items-center justify-between gap-2">
+              <span id="comment-counter-${belen.id}" class="text-[10px] text-slate-400">0 / 280</span>
+              <button id="comment-send-${belen.id}" onclick="submitComment(${belen.id})" class="px-3.5 py-1.5 rounded-xl bg-burgundy-800 hover:bg-burgundy-700 text-white text-xs font-semibold active:scale-95 transition">Publicar comentario</button>
+            </div>
+            <p class="text-[10px] text-slate-500 leading-snug">Sin nombre. No se admiten enlaces, teléfonos ni datos personales. Se revisa automáticamente antes de publicarse.</p>
+          </div>
         </div>
 
         ${officialPhotos.length > 0 ? `
@@ -2917,27 +2998,25 @@
           </div>
         </div>
 
-        <!-- COMENTARIOS DEL BELÉN -->
-        <div class="bg-white border border-cream-200 rounded-2xl p-3.5 space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="font-serif font-bold text-sm text-night-900 flex items-center gap-1.5">
-              <i class="fa-solid fa-comments text-burgundy-700"></i> Comentarios
-            </h3>
-            <span id="comments-count-${belen.id}" class="text-[11px] text-slate-500">${(state.comments[belen.id] || []).length}</span>
-          </div>
-          <div id="comments-list-${belen.id}" class="space-y-2">${renderCommentsListHtml(belen.id)}</div>
-          <div class="space-y-1.5 pt-2.5 border-t border-cream-200">
-            <textarea id="comment-input-${belen.id}" maxlength="280" rows="3" oninput="updateCommentCounter(${belen.id})" placeholder="Cuéntanos qué te ha parecido este belén…" class="w-full px-3 py-2 rounded-xl border border-cream-200 text-xs bg-cream-50 focus:outline-none focus:ring-2 focus:ring-burgundy-300 resize-none"></textarea>
-            <div class="flex items-center justify-between gap-2">
-              <span id="comment-counter-${belen.id}" class="text-[10px] text-slate-400">0 / 280</span>
-              <button id="comment-send-${belen.id}" onclick="submitComment(${belen.id})" class="px-3.5 py-1.5 rounded-xl bg-burgundy-800 hover:bg-burgundy-700 text-white text-xs font-semibold active:scale-95 transition">Publicar comentario</button>
-            </div>
-            <p class="text-[10px] text-slate-500 leading-snug">Sin nombre. No se admiten enlaces, teléfonos ni datos personales. Se revisa automáticamente antes de publicarse.</p>
-          </div>
-        </div>
       `;
 
       document.getElementById('detail-modal').classList.remove('hidden');
+
+      if (keepComment) {
+        const el = document.getElementById(`comment-input-${id}`);
+        if (el) { el.value = keepComment; updateCommentCounter(id); }
+      }
+      if (keepNote) {
+        const el = document.getElementById(`mod-note-${id}`);
+        if (el) el.value = keepNote;
+      }
+      modalBodyEl.scrollTop = keepScroll;
+      if (section === 'comments') {
+        setTimeout(() => {
+          const target = document.getElementById(`comments-section-${id}`);
+          if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 120);
+      }
     }
 
     function closeDetailModal() {
